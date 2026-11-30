@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第9回：転移学習 ― CNN と Transformer を借りて、基準値を超える | AI_TD2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ RESET & BASE ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: clamp(13px, 1.6vw, 28px); }
+html, body { overflow-x: clip; max-width: 100%; }  /* hidden だと上のナビの sticky が効かない */
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: #111111;
+  color: #e0e0e0;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+/* Media and embeds should never overflow their container */
+img, video, iframe, svg, canvas { max-width: 100%; height: auto; }
+
+/* ============ LAYOUT ============ */
+.container { max-width: 1600px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+section { padding: clamp(2rem, 5vw, 4rem) 0; }
+section + section { border-top: 1px solid #222; }
+
+/* ============ HEADER ============ */
+.hero {
+  background: linear-gradient(135deg, #111111, #0a1a2e, #0a0f1a);
+  color: white;
+  padding: clamp(3rem, 8vw, 6rem) 0;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 80% 20%, rgba(108,99,255,0.3), transparent 50%),
+              radial-gradient(circle at 20% 80%, rgba(155,89,182,0.2), transparent 50%);
+}
+.hero .container { position: relative; z-index: 1; }
+.hero-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 100px;
+  padding: 0.35rem 1.2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+.hero p { font-size: clamp(0.95rem, 1.8vw, 1.15rem); opacity: 0.85; max-width: 600px; }
+
+/* ============ SUBMISSION BOX ============ */
+.submission-box {
+  background: linear-gradient(135deg, #1A1A1A, #0a1a2e);
+  border: 2px solid #4FC3F7;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin: 2rem 0;
+}
+.submission-box h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #4FC3F7;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.submission-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+}
+.sub-item {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.55rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.sub-item .sub-count {
+  margin-bottom: 0.1rem;
+}
+.sub-item .tag {
+  margin-bottom: 0.15rem;
+}
+.sub-count {
+  background: #4FC3F7;
+  color: white;
+  border-radius: 0.2rem;
+  min-width: 1.5rem; height: 1.5rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700;
+}
+
+/* ============ TAGS ============ */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 100px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.tag-note      { background: #0a1a2e; color: #4FC3F7; }
+.tag-standard  { background: #0a1a2e; color: #4FC3F7; }
+.tag-advanced  { background: #2e1a0a; color: #FFB800; }
+.tag-group     { background: #0a1a2e; color: #4FC3F7; }
+
+/* ============ EXAM ALERT TAG ============ */
+.exam-alert {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  background: rgba(255, 82, 82, 0.15);
+  border: 1px solid #FFB800;
+  color: #FFB800;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  animation: exam-pulse 2s ease-in-out 3;
+}
+@keyframes exam-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ============ SECTION HEADERS ============ */
+.section-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.section-num {
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 0.4rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: white;
+  flex-shrink: 0;
+}
+.section-header h2 {
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* ============ CARDS ============ */
+.card {
+  background: #141414;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  border: 1px solid #2a2a2a;
+}
+.card-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #222;
+}
+.card-header h3 { font-size: 1.1rem; font-weight: 700; }
+.card.standard  { border-left: 4px solid #4FC3F7; }
+.card.advanced  { border-left: 4px solid #FFB800; }
+.card.group     { border-left: 4px solid #81D4FA; }
+
+/* ============ NOTION CALLOUT ============ */
+.notion-submit {
+  background: #0a1a2e;
+  border: 1px solid #4FC3F7;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.88rem;
+  display: flex; align-items: flex-start; gap: 0.5rem;
+}
+.notion-submit::before { content: '\1F4DD'; font-size: 1rem; flex-shrink: 0; }
+.notion-submit strong { color: #FFB800; }
+
+/* ============ TABLES ============ */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+th {
+  background: rgba(108, 99, 255, 0.15);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+  color: #4FC3F7;
+  letter-spacing: 0.02em;
+}
+td {
+  padding: 0.55rem 0.8rem;
+  border-top: 1px solid #222;
+}
+tr:nth-child(even) td { background: #111; }
+
+/* ============ CODE ============ */
+pre {
+  background: #0A0A0A;
+  color: #E0E0E0;
+  border-radius: 12px;
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  font-size: clamp(0.75rem, 1.3vw, 0.88rem);
+  line-height: 1.7;
+  margin: 1rem 0;
+  position: relative;
+}
+pre .kw { color: #4FC3F7; }
+pre .fn { color: #81D4FA; }
+pre .str { color: #FFB800; }
+pre .cmt { color: #616161; font-style: italic; }
+pre .num { color: #FFB800; }
+pre .op { color: #81D4FA; }
+.code-label {
+  position: absolute; top: 0; right: 0;
+  background: rgba(255,255,255,0.08);
+  color: #999999;
+  padding: 0.2rem 0.8rem;
+  border-radius: 0 12px 0 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+/* inline code */
+:not(pre) > code {
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(108,99,255,0.15);
+  padding: 0.15em 0.45em;
+  border-radius: 5px;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+:not(pre) > code:hover { background: rgba(108,99,255,0.3); }
+:not(pre) > code.copied { background: rgba(108,99,255,0.5); }
+
+/* ============ EXPLANATION BLOCKS ============ */
+.concept-box {
+  background: rgba(108, 99, 255, 0.15);
+  border-radius: 12px;
+  padding: 1.2rem 1.5rem;
+  margin: 1rem 0;
+  border: 1px solid #2a2a3a;
+}
+.concept-box h4 {
+  font-size: 0.95rem; font-weight: 700; color: #4FC3F7; margin-bottom: 0.5rem;
+}
+.analogy {
+  background: #1a1a0a;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 0.75rem 0;
+  border-left: 3px solid #FFB800;
+  font-size: 0.95rem;
+}
+.analogy::before {
+  content: '\1F4A1 具体例';
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #FFB800;
+  margin-bottom: 0.3rem;
+}
+.point-list {
+  list-style: none;
+  padding: 0;
+}
+.point-list li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+}
+.point-list li::before {
+  content: '\25B8';
+  position: absolute; left: 0;
+  color: #4FC3F7;
+  font-weight: 700;
+}
+
+/* ============ ANSWERS (COLLAPSIBLE) ============ */
+details {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+details summary {
+  padding: 0.8rem 1.2rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 0.5rem;
+  background: #1a1a1a;
+  user-select: none;
+}
+details summary::marker { content: ''; }
+details summary::before {
+  content: '\25B6';
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+  color: #666;
+}
+details[open] summary::before { transform: rotate(90deg); }
+details .answer-content { padding: 1rem 1.2rem; border-top: 1px solid #2a2a2a; }
+
+/* ============ WARNING / DANGER CALLOUT ============ */
+.callout-danger {
+  background: rgba(255, 82, 82, 0.08);
+  border: 1px solid rgba(255, 82, 82, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-danger h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-warning {
+  background: rgba(255, 184, 0, 0.08);
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-warning h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-info {
+  background: rgba(108, 99, 255, 0.08);
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  border-left: 4px solid #4FC3F7;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-info h4 {
+  color: #4FC3F7; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-tip {
+  background: rgba(155, 89, 182, 0.08);
+  border: 1px solid rgba(155, 89, 182, 0.3);
+  border-left: 4px solid #81D4FA;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-tip h4 {
+  color: #81D4FA; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+
+/* ============ FOOTER ============ */
+footer {
+  background: #0A0A0A;
+  color: #999999;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 640px) {
+  .submission-items { grid-template-columns: 1fr; }
+  .section-num { width: 2rem; height: 2rem; font-size: 0.85rem; }
+}
+
+/* ============ GW3 カードの色分け（試行ごと） ============ */
+.gw3-group { border-left: 4px solid var(--gw3c); padding: 0.6rem 0 0.2rem 0.9rem; margin: 1.2rem 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--gw3c) 10%, transparent), transparent 40%); }
+.gw3-group > h3 { color: var(--gw3c); font-size: 1rem; margin: 0 0 0.6rem; }
+.gw3-group details { border-left: 3px solid var(--gw3c); }
+.gw3-group details summary { color: var(--gw3c); }
+.gw3-t1 { --gw3c: #4FC3F7; }
+.gw3-t2 { --gw3c: #FFB800; }
+.gw3-t3 { --gw3c: #B388FF; }
+
+/* ============ COPY BUTTON ============ */
+pre { position: relative; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid #444;
+  color: #999;
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: all 0.2s;
+  z-index: 2;
+  user-select: none;          /* 手で範囲選択してもボタンの文字が入らないように */
+  -webkit-user-select: none;
+}
+.copy-btn:hover { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+.copy-btn.copied { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+
+/* ============ SUB-ITEM LINKS ============ */
+a.sub-item { transition: transform 0.15s, box-shadow 0.15s; }
+a.sub-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(79,195,247,0.3);
+  border-color: #4FC3F7;
+}
+
+/* ============ SECTION NAV (sticky) ============ */
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(17,17,17,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #222;
+  padding: 0.5rem 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.section-nav a {
+  color: #999;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.section-nav a:hover { color: #4FC3F7; background: rgba(79,195,247,0.1); }
+.section-nav a.nav-assignment { color: #81D4FA; }
+.section-nav a.nav-exam { color: #FFB800; }
+
+/* ============ SCROLL TARGET OFFSET ============ */
+[id] { scroll-margin-top: 3rem; }
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  details summary::before { transition: none; }
+}
+</style>
+
+<nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="aitd2_week_9.html">9</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
+  <a href="#sec-overview">今日やること</a>
+  <a href="#sec-flow">本日の流れ</a>
+  <a href="#sec-prep">0. 準備</a>
+  <a href="#sec-review">第8回の結果</a>
+  <a href="#sec-vit">CNN と Transformer</a>
+  <a href="#sec-ex1" class="nav-assignment">演習1 3モデルを比べる</a>
+  <a href="#sec-ex2" class="nav-assignment">演習2 kNN</a>
+  <a href="#sec-slides" class="nav-assignment">スライド</a>
+  <a href="#sec-present" class="nav-assignment">グループ内プレゼン</a>
+  <a href="#sec-submit" class="nav-exam">提出</a>
+  <a href="#sec-option">オプション課題</a>
+</nav>
+
+<style>
+.replay{margin:0.3rem 0 0.2rem;padding:0.25rem 0.8rem;border-radius:4px;border:1px solid #4FC3F7;background:transparent;color:#4FC3F7;cursor:pointer;font-size:0.8rem}
+.anim{width:100%;height:auto;display:block;background:#161616;border-radius:10px;margin-top:0.4rem}
+.anim *{transform-box:view-box}
+</style>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-badge">人工知能(AI)テクノロジデザインⅡ（AI_TD2）─ 2026年度 4学期</div>
+    <p style="font-size:0.85rem;opacity:0.7;margin-bottom:0.3rem">武蔵野大学データサイエンス学部　中村 亮太</p>
+    <h1>第9回：転移学習 ― CNN と Transformer を借りて、基準値を超える</h1>
+    <p>学習済みモデル3つ（CNN 1つ・Transformer 2つ）の本体を借り、<strong>最後の層だけ</strong>を自分の写真で学習する。第8回の基準値（ゼロショット）より何ポイント上がるかを測る。</p>
+  </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="sec-overview" style="padding-top:2.5rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7;background:linear-gradient(135deg,#141414,#111a24)">
+      <div class="card-header"><h3>📌 今日やること</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
+        <tr><td><strong>演習1</strong></td><td>3モデルで最後の層を学習（1行書く）→ 検証用で1つ選ぶ → 選んだ1つだけ評価用で測る</td><td>基準値から何ポイント上がったか</td></tr>
+        <tr><td><strong>演習2</strong></td><td>kNN を書く（1行）→ 最後の層と比べる → 一番似ている写真を見る</td><td>学習の効果はあったか・リークはないか</td></tr>
+        <tr><td><strong>プレゼン</strong></td><td>スライド3枚 → グループ内で3分ずつ → 質疑応答を④に</td><td>自分の数値で判断を説明できるか</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMISSION GUIDE ============ -->
+<section style="padding-top:2rem;padding-bottom:0">
+  <div class="container">
+    <div class="submission-box">
+      <h3>📤 提出ガイド（<strong>全員が個人で提出</strong>・zip にしない）</h3>
+      <div class="submission-items">
+        <a href="#sec-slides" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">1</span><span class="tag tag-standard">スライド</span>c2_d9_slides.pdf（第8回の4枚＋今日の4枚）</a>
+        <a href="#sec-ex1" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">2</span><span class="tag tag-standard">演習1</span>ex1.ipynb</a>
+        <a href="#sec-ex2" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">3</span><span class="tag tag-standard">演習2</span>ex2.ipynb</a>
+      </div>
+      <div style="background:#0a1a2e;border:1px solid #2a6a9a;border-radius:8px;padding:0.8rem 1rem;margin-top:1rem;font-size:0.85rem;color:#81D4FA">
+        Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=55329" target="_blank" rel="noopener" style="color:#4FC3F7">「第9回 課題提出」</a>へ3ファイル（期限 12/8（火）13:10）。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIME FLOW ============ -->
+<section id="sec-flow" style="padding-top:1rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7">
+      <div class="card-header"><h3>本日の流れ（150分・教室）</h3></div>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:6rem">時間</th><th>内容</th></tr>
+        <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a>・<a href="#sec-review" style="color:#4FC3F7">第8回の結果</a></td></tr>
+        <tr><td>10–20</td><td><a href="#sec-vit" style="color:#4FC3F7">CNN と Transformer</a></td></tr>
+        <tr><td>20–65</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけ評価用で測る</td></tr>
+        <tr><td>65–90</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> kNN → 考察</td></tr>
+        <tr><td>90–110</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
+        <tr><td>110–140</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（1人 3分＋質疑 2分）</td></tr>
+        <tr><td>140–150</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド④</strong></a> → 提出</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREP ============ -->
+<section id="sec-prep">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">0</div>
+      <h2>準備</h2>
+    </div>
+    <div class="card standard">
+<pre><span class="fn">cd</span> ~/AI_TD
+<span class="fn">git</span> fetch origin
+<span class="fn">git</span> checkout origin/main -- course2/day9 common setup
+<span class="fn">source</span> .venv/bin/activate
+<span class="fn">python</span> setup/download_weights.py      <span class="cmt"># ViT-B（第5回）・DINOv2（第8回）があれば数秒で終わる</span>
+<span class="fn">code</span> .</pre>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>第8回の <code>results/c2_split.csv</code>（評価用の一覧）と <code>results/c2_d8_ex2.csv</code>（基準値）を使う。無い人は第8回の演習1・2を先に</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REVIEW ============ -->
+<section id="sec-review">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">8</div>
+      <h2>第8回の結果 ― ゼロショットの基準値</h2>
+    </div>
+    <div class="card standard">
+<svg viewBox="0 0 900 250" style="width:100%;height:auto;display:block;margin:0.6rem 0;background:#161616;border-radius:10px" role="img" aria-label="第8回の基準値（39人）の分布" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
+<text x="450" y="28" text-anchor="middle" fill="#eee" font-size="15" font-weight="700">第8回の基準値（ゼロショット・評価用）― 提出した 39 人（11/30 時点）</text>
+<rect x="60.0" y="45" width="312.0" height="145" fill="#FF6B6B" opacity="0.08"/>
+<rect x="684.0" y="45" width="156.0" height="145" fill="#81C784" opacity="0.08"/>
+<line x1="60.0" y1="190" x2="840.0" y2="190" stroke="#888"/>
+<text x="60.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">0%</text>
+<text x="138.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">10%</text>
+<text x="216.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">20%</text>
+<text x="294.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">30%</text>
+<text x="372.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">40%</text>
+<text x="450.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">50%</text>
+<text x="528.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">60%</text>
+<text x="606.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">70%</text>
+<text x="684.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">80%</text>
+<text x="762.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">90%</text>
+<text x="840.0" y="210" text-anchor="middle" fill="#bbb" font-size="12">100%</text>
+<line x1="319.73999999999995" y1="45" x2="319.73999999999995" y2="190" stroke="#FF6B6B" stroke-dasharray="5 4" stroke-width="2"/>
+<text x="325.73999999999995" y="60" fill="#FF6B6B" font-size="12">あてずっぽう 33%</text>
+<circle cx="235.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="274.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="129" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="112" r="7.5" fill="#4FC3F7"/>
+<circle cx="313.5" cy="95" r="7.5" fill="#4FC3F7"/>
+<circle cx="352.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="391.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="391.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="430.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="430.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="430.5" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="430.5" cy="129" r="7.5" fill="#4FC3F7"/>
+<circle cx="469.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="469.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="508.49999999999994" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="508.49999999999994" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="508.49999999999994" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="547.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="547.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="547.5" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="547.5" cy="129" r="7.5" fill="#4FC3F7"/>
+<circle cx="586.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="586.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="586.5" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="586.5" cy="129" r="7.5" fill="#4FC3F7"/>
+<circle cx="625.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="625.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="664.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="703.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="703.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="742.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="781.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="781.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<circle cx="781.5" cy="146" r="7.5" fill="#4FC3F7"/>
+<circle cx="820.5" cy="180" r="7.5" fill="#4FC3F7"/>
+<circle cx="820.5" cy="163" r="7.5" fill="#4FC3F7"/>
+<text x="216.0" y="232" text-anchor="middle" fill="#FF6B6B" font-size="13">40% 以下：10 人（ほぼ当たらない）</text>
+<text x="528.0" y="232" text-anchor="middle" fill="#bbb" font-size="13">中間：21 人</text>
+<text x="762.0" y="232" text-anchor="middle" fill="#81C784" font-size="13">80% 以上：8 人</text>
+</svg>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li>4人に1人は、あてずっぽう（33%）と同じくらい。<strong>今日、学習して超える</strong></li>
+        <li>80% 以上の人は上がる余地が少ない → 外れた写真に注目する</li>
+        <li>学習用と評価用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 の kNN で確かめる</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ViT ============ -->
+<section id="sec-vit">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#B388FF">T</div>
+      <h2>CNN と Transformer ― 写真の見方が違う</h2>
+    </div>
+    <div class="card standard">
+      <button class="replay" data-replay="w9-vit">▶ もう一度</button>
+      <svg id="w9-vit" class="anim" viewBox="0 0 900 310" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="CNN は小さな窓をずらして見る。ViT は写真をパッチに切って1列に並べ、パッチどうしが互いを見る"></svg>
+      <table style="font-size:0.85rem;margin-top:0.6rem">
+        <tr><th style="width:7rem">モデル</th><th>しくみ・大きさ（パラメータ）</th><th>何で学習したか</th><th style="width:5rem">特徴の数</th></tr>
+        <tr><td>ResNet18</td><td>CNN（第5回と同じ）・1170 万</td><td>ImageNet 128 万枚・<strong>ラベルあり</strong></td><td>512</td></tr>
+        <tr><td>ViT-B</td><td>Transformer・8660 万</td><td>ImageNet 128 万枚・<strong>ラベルあり</strong></td><td>768</td></tr>
+        <tr><td>DINOv2（small）</td><td>Transformer・2200 万</td><td>1 億 4 千万枚・<strong>ラベルなし</strong>（写真だけ）</td><td>384</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
+        <li>パッチ：写真を小さな正方形に切った1枚1枚。224×224 の写真なら ViT-B は 16×16 画素 × 196 枚、DINOv2 は 14×14 画素 × 256 枚</li>
+        <li>しくみのほかに大きさと学習した写真も違う → 差が出ても「しくみだけの差」とは言えない</li>
+        <li>注意：パッチどうしが「どのパッチを見るか」を決めるしくみ。中身は第10回</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX1 ============ -->
+<section id="sec-ex1">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">1</div>
+      <h2>演習1 3モデルを比べる ― <code>ex1.ipynb</code>（45分）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>凍結：本体は借りるだけ、学習は最後の層だけ</h3></div>
+      <button class="replay" data-replay="w9-freeze">▶ もう一度</button>
+      <svg id="w9-freeze" class="anim" viewBox="0 0 900 270" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="写真を凍結した本体に1回だけ通して特徴にし、最後の層だけを学習する"></svg>
+<pre>head = nn.Linear(dim, len(classes))   <span class="cmt"># (3) で書く1行：特徴の数 → クラスの数（第5回の ⑦）</span></pre>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>検証用で選び、評価用は選んだ1つだけ</h3></div>
+      <button class="replay" data-replay="w9-val">▶ もう一度</button>
+      <svg id="w9-val" class="anim" viewBox="0 0 900 260" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけを評価用で測る"></svg>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li><strong>検証用</strong>＝学習用の 1/4。モデルを選ぶためだけに使う</li>
+        <li>評価用で選ぶと、評価用でだけ良い数字が出る（第8回と同じ理由）。評価用は選んだ1モデルだけを測る（5シードの平均）</li>
+        <li>水増し（左右反転など）はしない。向き・左右のクラスが壊れるため</li>
+      </ul>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>基準値との差 ÷ SD ― SD は「写真」と「シード」の両方のぶれ</h3></div>
+      <button class="replay" data-replay="w9-boot">▶ もう一度</button>
+      <svg id="w9-boot" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードを1つと評価用の写真を選び直して正解率を出すことを繰り返し、ばらつき（SD）を求める"></svg>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li>第8回：写真のぶれだけ（学習しないのでシードなし）。今日から：写真＋シード</li>
+        <li>判定は第8回と同じ：差÷SD が 2 以上 → 差がある、1〜2 → どちらとも言えない（いまの枚数では決めきれない）、1 未満 → 差があるとは言えない</li>
+        <li>第8回の写真ごとの当たり外れは残していないので、2 つのぶれを足し合わせる（SD は大きめ＝判定は控えめ）</li>
+      </ul>
+      <figure style="margin:0.8rem 0"><img src="img/w9_val.png" alt="(3) の実行例（犬3種）" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(3) の実行例（教員の確認用データ 犬3種）。棒＝5シードの平均、点＝1シード、赤い線＝第8回のラベル文を学習用の写真で測った値（検証用も学習用の一部なので、同じ部屋の写真どうしで比べる）。犬種は ImageNet に入っているので高く出る</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX2 ============ -->
+<section id="sec-ex2">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">2</div>
+      <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（25分）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>kNN：一番似ている学習用の写真の答えをまねる（学習しない）</h3></div>
+      <button class="replay" data-replay="w9-knn">▶ もう一度</button>
+      <svg id="w9-knn" class="anim" viewBox="0 0 900 330" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="評価用の点から一番近い学習用の点を探し、その色を答えにする。ほぼ同じ写真があると当たって当然になる"></svg>
+<pre>nearest = sim.argmax(0)   <span class="cmt"># (2) で書く1行：評価用ごとに、一番似ている学習用の番号</span></pre>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:12rem">結果</th><th>読み方</th></tr>
+        <tr><td>最後の層 ＞ kNN</td><td>学習した効果がある</td></tr>
+        <tr><td>最後の層 ≒ kNN</td><td>学習しなくても、借りた特徴だけで分けられている</td></tr>
+        <tr><td>kNN ＞ 最後の層</td><td>似すぎた写真で当たっていないか、図で確かめる（クラスの中に見た目の違うグループがあるときにも起きる）</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
+        <li>どの結果でも、一番似ている組を目で見る（最後の層 ＞ kNN でも、リークがないとは言えない）</li>
+        <li>類似度は演習1 で選んだモデルの特徴で計算する。第8回（DINOv2）の 0.80 の目安とは比べられない</li>
+      </ul>
+      <figure style="margin:0.8rem 0"><img src="img/w9_knn.png" alt="(4) の実行例" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例。上＝評価用、下＝一番似ている学習用（赤字＝kNN が外した写真）</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDES ============ -->
+<section id="sec-slides">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">ス</div>
+      <h2>スライド ― ①〜③（20分）＋ ④質疑応答（発表後）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem">第8回の Google スライド（AI_TD2_学籍番号_氏名）の<strong>後ろに4枚を足す</strong>。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
+        <tr><td><strong>① 問い</strong></td><td>（第8回の写真の図を再利用してよい）</td><td>・「学習すると基準値（○○%）を超えるか。CNN と Transformer のどちらが合うか」<br>・予測</td></tr>
+        <tr><td><strong>② 結果</strong></td><td><code>c2_d9_fig_val.png</code>（演習1 の (3)）<br><code>c2_d9_tables.txt</code> の演習1 の表</td><td>・検証用の3モデルの平均と、選んだモデル<br>・評価用の正解率と、基準値との差÷SD・判定</td></tr>
+        <tr><td><strong>③ 判断</strong></td><td><code>c2_d9_fig_knn.png</code>（演習2 の (4)）<br><code>c2_d9_tables.txt</code> の演習2 の表</td><td>・最後の層と kNN の比較から言えること<br>・リークの心配は／まだ外れる写真<br>・第10回に使うモデル</td></tr>
+        <tr><td><strong>④ 質疑応答</strong></td><td>なし</td><td>もらった質問と答え・1つを自分の数値で答え直す・変えること</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>図は <code>~/AI_TD/results</code> からドラッグ。数値はノートブックの表のとおりに書く</li>
+        <li>提出：全部（第8回の4枚＋今日の4枚）を PDF にし、<code>c2_d9_slides.pdf</code> に名前を変える</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRESENT ============ -->
+<section id="sec-present">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">発</div>
+      <h2>グループ内プレゼン ― 教室（30分）</h2>
+    </div>
+    <div class="card standard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:8rem">順</th><th>やること</th></tr>
+        <tr><td>発表（3分）</td><td>MEMBER_NO の順に、自分の画面でスライド①〜③</td></tr>
+        <tr><td>質疑（2分）</td><td>聞き手は<strong>相手の数値を問う質問</strong>を1つずつ。もらった質問はすぐスライド④にメモする</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMIT ============ -->
+<section id="sec-submit">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#E57373">提</div>
+      <h2>提出</h2>
+    </div>
+    <div class="card standard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:12rem">ファイル</th><th>中身</th></tr>
+        <tr><td><code>c2_d9_slides.pdf</code></td><td>書きためた全部（第8回の4枚＋今日の4枚）</td></tr>
+        <tr><td><code>ex1.ipynb</code>・<code>ex2.ipynb</code></td><td>実行結果・予測・振り返り・考察が残ったもの</td></tr>
+      </table>
+      <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=55329" target="_blank" rel="noopener" style="color:#4FC3F7">「第9回 課題提出」</a>へ各自アップロード（期限：12/8（火）13:10）</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPTION ============ -->
+<section id="sec-option">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#B388FF">＋</div>
+      <h2>オプション課題 ― 楽譜も画像になる：作曲家を当てる</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>これ、誰の曲？ ― バッハ・ベートーヴェン・ショパンのどれか</h3></div>
+      <p style="font-size:0.85rem">本物の演奏 10 秒を「ピアノロール」にした画像（縦＝音の高さ、横＝時間、黄色＝鳴っている音）。予想してから答えを開く。</p>
+      <div style="display:flex;gap:0.8rem;flex-wrap:wrap">
+        <figure style="margin:0;flex:1 1 240px"><img src="img/w9_opt_q1.png" alt="ピアノロール 1（実際の演奏の 10 秒）" style="width:100%;border-radius:6px">
+          <details style="font-size:0.85rem;margin-top:0.3rem"><summary style="cursor:pointer;color:#FFB800">1. 答えを見る</summary>ショパン：スケルツォ第2番 変ロ短調 Op.31</details></figure>
+        <figure style="margin:0;flex:1 1 240px"><img src="img/w9_opt_q2.png" alt="ピアノロール 2（実際の演奏の 10 秒）" style="width:100%;border-radius:6px">
+          <details style="font-size:0.85rem;margin-top:0.3rem"><summary style="cursor:pointer;color:#FFB800">2. 答えを見る</summary>バッハ：パルティータ第1番 BWV 825</details></figure>
+        <figure style="margin:0;flex:1 1 240px"><img src="img/w9_opt_q3.png" alt="ピアノロール 3（実際の演奏の 10 秒）" style="width:100%;border-radius:6px">
+          <details style="font-size:0.85rem;margin-top:0.3rem"><summary style="cursor:pointer;color:#FFB800">3. 答えを見る</summary>ベートーヴェン：ピアノ・ソナタ第17番「テンペスト」第1楽章</details></figure>
+      </div>
+      <p style="font-size:0.85rem;margin-top:0.6rem">人が見ても難しい。<strong>写真（犬・車）で学習した AI の目は、これを見分けられるか？</strong></p>
+
+      <div class="card-header" style="margin-top:1.2rem"><h3>問い：写真で学習した AI の目は、楽譜でも機械学習より役に立つか</h3></div>
+      <button class="replay" data-replay="w9-roll">▶ もう一度</button>
+      <svg id="w9-roll" class="anim" viewBox="0 0 900 325" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="MIDIの音符をピアノロールという0と1の表にすると白黒の画像になり、写真で学習したResNet18に通して作曲家を当てられる"></svg>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:9rem">項目</th><th>内容</th></tr>
+        <tr><td>データ</td><td>MAESTRO v3（Google Magenta・CC BY-NC-SA 4.0）<br><a href="https://magenta.tensorflow.org/datasets/maestro" target="_blank" rel="noopener" style="color:#4FC3F7">https://magenta.tensorflow.org/datasets/maestro</a><br>MIDI だけの zip（約 60MB）：<a href="https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/maestro-v3.0.0-midi.zip" style="color:#4FC3F7">maestro-v3.0.0-midi.zip</a>（ノートブックの (1) が自動でダウンロードする）</td></tr>
+        <tr><td>当てるもの</td><td>10 秒の楽譜から、作曲家（バッハ・ベートーヴェン・ショパン）</td></tr>
+        <tr><td>比べるもの</td><td>機械学習（統計量 16 個＋ロジスティック回帰） vs ピアノロールの画像 → ResNet18（凍結）＋最後の層</td></tr>
+        <tr><td>書くコード</td><td>1 行 × 2（当たり外れ・最後の層）。時間：MacBook Air で 5〜10 分（1 回目はピアノロール作りに数分）</td></tr>
+      </table>
+      <figure style="margin:0.8rem 0"><img src="img/w9_opt_famous.png" alt="有名な3曲の冒頭10秒のピアノロール" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">有名な曲の冒頭 10 秒（MAESTRO の実際の演奏）。バッハ＝左手の 2 音を伸ばしたまま右手が動く／ベートーヴェン＝2 つの手が同じ形で上下に大きく動く（オクターブ）／ショパン＝右手の和音の下を、左手が速く駆け下りる</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w9_opt_gallery.png" alt="3人の作曲家の区間を4つずつ並べたピアノロール" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">AI が見る画像の実例（ランダムな 10 秒を 4 つずつ）。バッハは細い線が 2〜3 本ずつ動くものが多く、ショパンは音を縦に積んだ太い和音や広い音域が目立つ。ベートーヴェンはその間。ただし例外も多い → だから AI に見分けさせる</figcaption></figure>
+      <button class="replay" data-replay="w9-split">▶ もう一度</button>
+      <svg id="w9-split" class="anim" viewBox="0 0 900 305" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="曲名の文字で分けると同じ作品が学習用と評価用の両方に入る。作品で分けると同じ作品は片側だけに入る"></svg>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li>同じ作品を何人もが弾いている。<strong>作品で分ける</strong>（曲名の文字で分けると、書き方の違う同じ作品が両側に入る＝リーク）</li>
+        <li>SD は<strong>作品ごと</strong>に選び直して出す（同じ作品の区間どうしは似ているので、区間ごとだと小さく出すぎる）</li>
+        <li><strong>評価用になる作品は学籍番号で決まる</strong>。表の数値も判定も一人ひとり違う。考察は自分の表の数値を引用しないと先へ進めない</li>
+      </ul>
+<svg viewBox="0 0 900 360" style="width:100%;height:auto;display:block;margin:0.6rem 0;background:#161616;border-radius:10px" role="img" aria-label="受講者8人分の例：機械学習とResNet18の正解率と差÷SD" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
+<text x="450.0" y="26" text-anchor="middle" fill="#eeeeee" font-size="15" font-weight="700">学籍番号で評価用の作品が変わる ― 8 人分の例（教員が実行・番号は架空）</text>
+<circle cx="110" cy="48" r="6" fill="#3A9AD9"/><text x="122" y="52" fill="#eeeeee" font-size="12">機械学習（統計量16個）</text>
+<circle cx="300" cy="48" r="6" fill="#D4880C"/><text x="312" y="52" fill="#eeeeee" font-size="12">ResNet18 凍結＋最後の層</text>
+<text x="680" y="52" fill="#bbbbbb" font-size="12">差÷SD</text><text x="750" y="52" fill="#bbbbbb" font-size="12">判定</text>
+<line x1="110.0" y1="62" x2="110.0" y2="302" stroke="#2a2a2a"/><text x="110.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">40%</text>
+<line x1="216.0" y1="62" x2="216.0" y2="302" stroke="#2a2a2a"/><text x="216.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">50%</text>
+<line x1="322.0" y1="62" x2="322.0" y2="302" stroke="#2a2a2a"/><text x="322.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">60%</text>
+<line x1="428.0" y1="62" x2="428.0" y2="302" stroke="#2a2a2a"/><text x="428.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">70%</text>
+<line x1="534.0" y1="62" x2="534.0" y2="302" stroke="#2a2a2a"/><text x="534.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">80%</text>
+<line x1="640.0" y1="62" x2="640.0" y2="302" stroke="#2a2a2a"/><text x="640.0" y="320" text-anchor="middle" fill="#bbbbbb" font-size="11">90%</text>
+<text x="96" y="74" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 A</text>
+<line x1="393.22222222222234" y1="70" x2="421.22222222222223" y2="70" stroke="#666" stroke-width="2"/>
+<circle cx="393.22222222222234" cy="70" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 66.7%</title></circle>
+<circle cx="421.22222222222223" cy="70" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 69.4%</title></circle>
+<text x="680" y="74" fill="#eeeeee" font-size="12">0.61</text>
+<text x="750" y="74" fill="#FF6B6B" font-size="12">差があるとは言えない</text>
+<text x="96" y="104" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 B</text>
+<line x1="353.3401826484019" y1="100" x2="470.8356164383561" y2="100" stroke="#666" stroke-width="2"/>
+<circle cx="353.3401826484019" cy="100" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 63.0%</title></circle>
+<circle cx="470.8356164383561" cy="100" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 74.0%</title></circle>
+<text x="680" y="104" fill="#eeeeee" font-size="12">3.78</text>
+<text x="750" y="104" fill="#81C784" font-size="12">差がある</text>
+<text x="96" y="134" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 C</text>
+<line x1="288.89044289044284" y1="130" x2="440.7249417249418" y2="130" stroke="#666" stroke-width="2"/>
+<circle cx="288.89044289044284" cy="130" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 56.9%</title></circle>
+<circle cx="440.7249417249418" cy="130" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 71.2%</title></circle>
+<text x="680" y="134" fill="#eeeeee" font-size="12">2.69</text>
+<text x="750" y="134" fill="#81C784" font-size="12">差がある</text>
+<text x="96" y="164" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 D</text>
+<line x1="285.92004568817816" y1="160" x2="416.07424328954875" y2="160" stroke="#666" stroke-width="2"/>
+<circle cx="285.92004568817816" cy="160" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 56.6%</title></circle>
+<circle cx="416.07424328954875" cy="160" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 68.9%</title></circle>
+<text x="680" y="164" fill="#eeeeee" font-size="12">3.28</text>
+<text x="750" y="164" fill="#81C784" font-size="12">差がある</text>
+<text x="96" y="194" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 E</text>
+<line x1="287.3608049832295" y1="190" x2="383.45663632007665" y2="190" stroke="#666" stroke-width="2"/>
+<circle cx="287.3608049832295" cy="190" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 56.7%</title></circle>
+<circle cx="383.45663632007665" cy="190" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 65.8%</title></circle>
+<text x="680" y="194" fill="#eeeeee" font-size="12">1.98</text>
+<text x="750" y="194" fill="#bbbbbb" font-size="12">どちらとも言えない</text>
+<text x="96" y="224" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 F</text>
+<line x1="348.81323877068553" y1="220" x2="468.47044917257676" y2="220" stroke="#666" stroke-width="2"/>
+<circle cx="348.81323877068553" cy="220" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 62.5%</title></circle>
+<circle cx="468.47044917257676" cy="220" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 73.8%</title></circle>
+<text x="680" y="224" fill="#eeeeee" font-size="12">3.34</text>
+<text x="750" y="224" fill="#81C784" font-size="12">差がある</text>
+<text x="96" y="254" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 G</text>
+<line x1="283.27400468384076" y1="250" x2="375.8192037470725" y2="250" stroke="#666" stroke-width="2"/>
+<circle cx="283.27400468384076" cy="250" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 56.3%</title></circle>
+<circle cx="375.8192037470725" cy="250" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 65.1%</title></circle>
+<text x="680" y="254" fill="#eeeeee" font-size="12">1.40</text>
+<text x="750" y="254" fill="#bbbbbb" font-size="12">どちらとも言えない</text>
+<text x="96" y="284" text-anchor="end" fill="#bbbbbb" font-size="12">受講者 H</text>
+<line x1="334.33333333333337" y1="280" x2="415.77777777777777" y2="280" stroke="#666" stroke-width="2"/>
+<circle cx="334.33333333333337" cy="280" r="6" fill="#3A9AD9" stroke="#161616" stroke-width="2"><title>機械学習 61.2%</title></circle>
+<circle cx="415.77777777777777" cy="280" r="6" fill="#D4880C" stroke="#161616" stroke-width="2"><title>ResNet18 68.8%</title></circle>
+<text x="680" y="284" fill="#eeeeee" font-size="12">1.09</text>
+<text x="750" y="284" fill="#bbbbbb" font-size="12">どちらとも言えない</text>
+<text x="450.0" y="344" text-anchor="middle" fill="#bbbbbb" font-size="12">点にマウスを重ねると値が出る．あなたの結果は，あなたの学籍番号で決まる</text></svg>
+      <p style="font-size:0.85rem">8 人全員で ResNet18 が機械学習を上回った（3〜14 ポイント）。ただし「差がある」と言えるかは人によって違う。<strong>あなたの評価用では、どうなるか？</strong></p>
+
+<pre>cd ~/AI_TD
+git fetch origin
+git checkout origin/main -- course2/day9 common requirements.txt
+source .venv/bin/activate
+pip install pretty_midi                 <span class="cmt"># MIDI を読むライブラリ（初回だけ）</span>
+code course2/day9/opt_music.ipynb</pre>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:9rem">提出</th><th>中身</th></tr>
+        <tr><td><code>opt_music.ipynb</code></td><td>実行結果・予測・考察が残ったもの</td></tr>
+        <tr><td><code>c2_d9_opt_slide.pdf</code></td><td>(5) の判定の表・(6) のリークの表・(7) の図、<strong>確認コード</strong>（(2) に出る 6 文字）、自分の判断を 1 行</td></tr>
+      </table>
+      <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=55357" target="_blank" rel="noopener" style="color:#4FC3F7">「第9回 オプション課題 提出（任意）」</a>へ（標準課題とは別．期限：12/8（火）13:10）</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>AIテクノロジデザインⅡ ─ 2026年度4学期 ─ 第9回</div>
+    <div style="margin-top:0.5rem;font-size:0.8rem;color:#666">&copy;2026 Ryota Nakamura.</div>
+  </div>
+</footer>
+
+<!-- ============ SCRIPTS ============ -->
+<script>
+// Copy button for pre blocks
+document.querySelectorAll('pre').forEach(function(pre) {
+  var btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'コピー';
+  btn.addEventListener('click', function() {
+    // ボタン自身の文字（「コピー」）を含めないよう，ボタンを除いた複製から本文を取る
+    var clone = pre.cloneNode(true);
+    clone.querySelectorAll('.copy-btn').forEach(function(b) { b.remove(); });
+    var code = clone.textContent.replace(/^(Python|JavaScript|HTML|Bash|JSON|Terminal|Directory Tree|\.zshrc|Notion テンプレート)( ── [^\n]+)?\n/, '');
+    navigator.clipboard.writeText(code).then(function() {
+      btn.textContent = 'コピーしました';
+      btn.classList.add('copied');
+      setTimeout(function() {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  });
+  pre.appendChild(btn);
+});
+
+// Click-to-copy on inline code elements
+document.querySelectorAll(':not(pre) > code').forEach(function(code) {
+  code.title = 'クリックでコピー';
+  code.addEventListener('click', function() {
+    navigator.clipboard.writeText(code.textContent).then(function() {
+      code.classList.add('copied');
+      setTimeout(function() {
+        code.classList.remove('copied');
+      }, 1500);
+    });
+  });
+});
+// Ⅱ第9回のアニメーション（画面に入ると再生．「▶ もう一度」で最初から）
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var C = {blue: '#4FC3F7', gold: '#FFB800', green: '#81C784', red: '#FF6B6B', purple: '#B388FF', gray: '#888', ink: '#eee', sub: '#bbb', box: '#1c1c1c'};
+  var CLS = [C.blue, C.gold, C.green];
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(s, attrs, parent) {
+    var e = el('text', Object.assign({fill: C.ink, 'font-size': 13, 'text-anchor': 'middle'}, attrs), parent);
+    e.textContent = s;
+    return e;
+  }
+  function move(e, x, y, ms, scale) {
+    e.style.transition = 'transform ' + (ms || 600) + 'ms ease, opacity 400ms';
+    e.style.transform = 'translate(' + x + 'px,' + y + 'px)' + (scale ? ' scale(' + scale + ')' : '');
+  }
+  function fade(e, o, ms) {
+    e.style.transition = 'opacity ' + (ms || 400) + 'ms';
+    e.style.opacity = o;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+  function setup(id, run) {
+    var svg = document.getElementById(id);
+    if (!svg) return;
+    var token = 0;
+    function play() {
+      var my = ++token;
+      svg.innerHTML = '';
+      run(svg, function () { return my === token; });
+    }
+    var btn = document.querySelector('[data-replay="' + id + '"]');
+    if (btn) btn.addEventListener('click', play);
+    new IntersectionObserver(function (es, ob) {
+      if (es[0].isIntersecting) { play(); ob.disconnect(); }
+    }, {threshold: 0.4}).observe(svg);
+  }
+
+  // 写真の絵（斜めのペン）
+  function picture(g, x, y, s) {
+    el('rect', {x: x, y: y, width: s, height: s, rx: 4, fill: '#2a3440'}, g);
+    el('rect', {x: x, y: y + s * 0.62, width: s, height: s * 0.38, fill: '#3a3428'}, g);
+    var p = el('g', {transform: 'translate(' + (x + s / 2) + ',' + (y + s / 2) + ') rotate(-35)'}, g);
+    el('rect', {x: -s * 0.36, y: -s * 0.05, width: s * 0.6, height: s * 0.1, rx: 3, fill: C.blue}, p);
+    el('path', {d: 'M' + s * 0.24 + ',' + -s * 0.05 + ' L' + s * 0.36 + ',0 L' + s * 0.24 + ',' + s * 0.05 + ' z', fill: '#ddd'}, p);
+    el('circle', {cx: x + s * 0.2, cy: y + s * 0.22, r: s * 0.07, fill: '#ffd54f', opacity: 0.8}, g);
+  }
+
+  // ---------------- 1. CNN と ViT の見方
+  setup('w9-vit', async function (svg, alive) {
+    var S = 160, X1 = 70, X2 = 470, Y = 60, N = 4, P = S / N;
+    txt('CNN（ResNet18）：小さな窓をずらして見る', {x: 175, y: 28, 'font-size': 14, 'font-weight': 700}, svg);
+    txt('Transformer（ViT）：パッチに切って並べる', {x: 640, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    picture(svg, X1, Y, S);
+    var win = el('rect', {x: X1, y: Y, width: P * 1.5, height: P * 1.5, fill: 'none', stroke: C.gold, 'stroke-width': 3, rx: 3}, svg);
+    var cap1 = txt('近くの画素から少しずつ形をつかむ', {x: 150, y: Y + S + 30, fill: C.sub}, svg);
+    (async function () {
+      while (alive()) {
+        for (var r = 0; r < 3 && alive(); r++) {
+          for (var c = 0; c < 3 && alive(); c++) {
+            move(win, c * P * 0.85, r * P * 0.85, 350);
+            await sleep(420);
+          }
+        }
+      }
+    })();
+    // ViT：パッチ
+    var defs = el('defs', {}, svg);
+    var patches = [];
+    for (var i = 0; i < N * N; i++) {
+      var r = Math.floor(i / N), c = i % N;
+      var cp = el('clipPath', {id: 'w9clip' + i}, defs);
+      el('rect', {x: X2 + c * P, y: Y + r * P, width: P, height: P}, cp);
+      var outer = el('g', {}, svg);
+      var inner = el('g', {'clip-path': 'url(#w9clip' + i + ')'}, outer);
+      picture(inner, X2, Y, S);
+      el('rect', {x: X2 + c * P, y: Y + r * P, width: P, height: P, fill: 'none', stroke: '#000', 'stroke-width': 0}, outer);
+      patches.push({g: outer, r: r, c: c, line: outer.lastChild});
+    }
+    await sleep(900); if (!alive()) return;
+    patches.forEach(function (p) { p.line.setAttribute('stroke-width', 2); });
+    var cap2 = txt('① 写真を 16×16 画素のパッチに切る', {x: 640, y: Y + S + 30, fill: C.gold}, svg);
+    await sleep(1300); if (!alive()) return;
+    cap2.textContent = '② 単語のように 1 列に並べる';
+    var tokX = 440, tokY = 262, sc = 0.5, gap = P * sc + 4;
+    var cls = el('g', {}, svg);
+    el('rect', {x: tokX - gap, y: tokY, width: P * sc, height: P * sc, rx: 3, fill: C.purple}, cls);
+    txt('まとめ', {x: tokX - gap + P * sc / 2, y: tokY + P * sc + 14, 'font-size': 10, fill: C.purple}, cls);
+    fade(cls, 0, 1); cls.style.opacity = 0;
+    patches.forEach(function (p, i) {
+      var tx = tokX + i * gap - (X2 + p.c * P) * sc, ty = tokY - (Y + p.r * P) * sc;
+      p.g.style.transformOrigin = '0 0';
+      p.g.style.transition = 'transform 900ms ease ' + (i * 60) + 'ms';
+      p.g.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')';
+    });
+    await sleep(2000); if (!alive()) return;
+    fade(cls, 1);
+    cap2.textContent = '③ パッチどうしが互いを見て（注意），「まとめ」に集める';
+    var arcs = el('g', {}, svg);
+    var rnd = rng(7);
+    for (var k = 0; k < 14 && alive(); k++) {
+      var a = Math.floor(rnd() * 17) - 1, b = Math.floor(rnd() * 17) - 1;
+      if (a === b) continue;
+      var xa = tokX + a * gap + P * sc / 2, xb = tokX + b * gap + P * sc / 2;
+      var arc = el('path', {d: 'M' + xa + ',' + tokY + ' Q' + (xa + xb) / 2 + ',' + (tokY - 40 - Math.abs(xa - xb) * 0.25) + ' ' + xb + ',' + tokY,
+        fill: 'none', stroke: b === -1 || a === -1 ? C.purple : C.gold, 'stroke-width': 2, opacity: 0.9}, arcs);
+      (function (e) { setTimeout(function () { fade(e, 0, 600); }, 700); })(arc);
+      await sleep(260);
+    }
+    if (!alive()) return;
+    cap2.textContent = '④ 「まとめ」の 768 個の数 ＝ 特徴 → 最後の層へ';
+    cls.firstChild.setAttribute('stroke', '#fff'); cls.firstChild.setAttribute('stroke-width', 2);
+  });
+
+  // ---------------- 2. 凍結：特徴は 1 回だけ，学習は最後の層だけ
+  setup('w9-freeze', async function (svg, alive) {
+    var Y = 120;
+    var body = el('rect', {x: 190, y: 50, width: 200, height: 140, rx: 12, fill: '#262626', stroke: C.gray, 'stroke-width': 2}, svg);
+    txt('本体（凍結）', {x: 290, y: 105, 'font-size': 16, 'font-weight': 700}, svg);
+    txt('ResNet18 / ViT-B / DINOv2', {x: 290, y: 128, fill: C.sub, 'font-size': 12}, svg);
+    txt('🔒 重みは変えない', {x: 290, y: 160, fill: C.sub, 'font-size': 12}, svg);
+    var feat = el('g', {}, svg);
+    for (var i = 0; i < 8; i++) el('rect', {x: 455, y: 62 + i * 15, width: 26, height: 12, rx: 2, fill: '#333'}, feat);
+    txt('特徴', {x: 468, y: 200, fill: C.sub}, svg);
+    var head = el('rect', {x: 545, y: 85, width: 130, height: 70, rx: 10, fill: '#2a2010', stroke: C.gold, 'stroke-width': 2}, svg);
+    txt('最後の層', {x: 610, y: 115, 'font-size': 15, 'font-weight': 700, fill: C.gold}, svg);
+    txt('nn.Linear', {x: 610, y: 137, 'font-size': 12, fill: C.sub, 'font-family': 'JetBrains Mono, monospace'}, svg);
+    ['A', 'B', 'C'].forEach(function (s, k) {
+      el('rect', {x: 760, y: 60 + k * 45, width: 90, height: 34, rx: 8, fill: C.box, stroke: CLS[k], 'stroke-width': 2}, svg);
+      txt('クラス ' + s, {x: 805, y: 82 + k * 45, fill: CLS[k]}, svg);
+    });
+    [[130, 120, 185, 120], [395, 120, 450, 120], [485, 120, 540, 120], [680, 120, 755, 120]].forEach(function (a) {
+      el('line', {x1: a[0], y1: a[1], x2: a[2], y2: a[3], stroke: C.gray, 'stroke-width': 2}, svg);
+    });
+    var cap = txt('', {x: 450, y: 250, 'font-size': 15, fill: C.ink}, svg);
+    cap.textContent = '① 写真を本体に通して特徴にする（1 枚につき 1 回だけ）';
+    for (var n = 0; n < 6 && alive(); n++) {
+      var ph = el('g', {}, svg);
+      picture(ph, 60, 95, 50);
+      move(ph, 0, 0, 1);
+      await sleep(60);
+      move(ph, 395, 0, 1100); fade(ph, 0, 1100);
+      await sleep(450);
+      feat.children[(n * 3) % 8].setAttribute('fill', CLS[n % 3]);
+      feat.children[(n * 3 + 1) % 8].setAttribute('fill', CLS[(n + 1) % 3]);
+      await sleep(250);
+    }
+    if (!alive()) return;
+    for (var j = 0; j < 8; j++) feat.children[j].setAttribute('fill', CLS[j % 3]);
+    await sleep(500); if (!alive()) return;
+    cap.textContent = '② 特徴から最後の層だけを学習する（本体は通らないので速い）';
+    head.setAttribute('stroke-width', 4);
+    var ep = txt('エポック 0', {x: 610, y: 40, fill: C.gold, 'font-size': 14}, svg);
+    for (var e = 1; e <= 100 && alive(); e += (e < 5 ? 1 : 7)) {
+      var dot = el('circle', {cx: 485, cy: 120, r: 6, fill: C.gold}, svg);
+      move(dot, 0, 0, 1);
+      await sleep(30);
+      move(dot, 270, 0, 450);
+      await sleep(470);
+      dot.setAttribute('fill', C.red);
+      move(dot, 75, 0, 350);
+      await sleep(360);
+      dot.remove();
+      ep.textContent = 'エポック ' + Math.min(e, 100);
+    }
+    if (!alive()) return;
+    ep.textContent = 'エポック 100';
+    cap.textContent = '③ 赤い矢（直し）は最後の層で止まる ＝ 凍結';
+  });
+
+  // ---------------- 3. 検証用で選び，評価用は 1 回だけ
+  var VAL = {'ResNet18': [86.7, 90.0, 86.7, 90.0, 80.0], 'ViT-B': [100, 96.7, 96.7, 96.7, 93.3], 'DINOv2': [90.0, 96.7, 90.0, 86.7, 86.7]};
+  setup('w9-val', async function (svg, alive) {
+    txt('学習用（1 クラス 8 枚の例）', {x: 150, y: 26, fill: C.sub}, svg);
+    var tiles = [];
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 8; c++) {
+      var t = el('rect', {x: 20 + c * 33, y: 40 + r * 40, width: 28, height: 32, rx: 4, fill: CLS[r], opacity: 0.75, stroke: 'none', 'stroke-width': 3}, svg);
+      tiles.push({e: t, r: r});
+    }
+    var seedT = txt('', {x: 150, y: 185, 'font-size': 15, fill: C.gold, 'font-weight': 700}, svg);
+    txt('■ 黄色の枠 ＝ 検証用（1/4）', {x: 150, y: 210, fill: C.sub, 'font-size': 12}, svg);
+    var names = Object.keys(VAL), X0 = 360, W = 70, BASE = 230, H = 1.8;
+    el('line', {x1: X0 - 10, y1: BASE, x2: X0 + 3 * 100, y2: BASE, stroke: C.gray}, svg);
+    txt('検証用の正解率', {x: X0 + 140, y: 26, fill: C.sub}, svg);
+    var bars = names.map(function (n, k) {
+      txt(n, {x: X0 + k * 100 + W / 2, y: BASE + 20}, svg);
+      return el('rect', {x: X0 + k * 100, y: BASE, width: W, height: 0, fill: C.blue, opacity: 0.5}, svg);
+    });
+    var lock = el('g', {}, svg);
+    el('rect', {x: 700, y: 70, width: 170, height: 120, rx: 12, fill: '#1a1a1a', stroke: C.red, 'stroke-width': 2}, lock);
+    txt('評価用', {x: 785, y: 105, 'font-size': 16, 'font-weight': 700, fill: C.red}, lock);
+    var lockT = txt('🔒 選ぶまで見ない', {x: 785, y: 135, fill: C.sub}, lock);
+    var lockV = txt('', {x: 785, y: 168, 'font-size': 18, 'font-weight': 700, fill: C.gold}, lock);
+    var rnd = rng(3);
+    for (var s = 0; s < 5 && alive(); s++) {
+      seedT.textContent = 'シード ' + s + '：取り分けを変える';
+      tiles.forEach(function (t) { t.e.setAttribute('stroke', 'none'); });
+      for (var rr = 0; rr < 3; rr++) {
+        var idx = [0, 1, 2, 3, 4, 5, 6, 7].sort(function () { return rnd() - 0.5; }).slice(0, 2);
+        idx.forEach(function (i) { tiles[rr * 8 + i].e.setAttribute('stroke', C.gold); });
+      }
+      await sleep(700); if (!alive()) return;
+      names.forEach(function (n, k) {
+        var v = VAL[n][s];
+        var d = el('circle', {cx: X0 + k * 100 + W / 2 + (s - 2) * 9, cy: BASE - v * H, r: 5, fill: '#ddd'}, svg);
+        d.style.opacity = 0; setTimeout(function () { fade(d, 1); }, 30);
+      });
+      await sleep(900);
+    }
+    if (!alive()) return;
+    seedT.textContent = '5 シードの平均で比べる';
+    names.forEach(function (n, k) {
+      var m = VAL[n].reduce(function (a, b) { return a + b; }) / 5;
+      bars[k].style.transition = 'all 800ms';
+      bars[k].setAttribute('y', BASE - m * H); bars[k].setAttribute('height', m * H);
+      txt(m.toFixed(1), {x: X0 + k * 100 + W / 2, y: BASE - m * H - 12, fill: C.sub, 'font-size': 12}, svg);
+    });
+    await sleep(1300); if (!alive()) return;
+    bars[1].setAttribute('fill', C.gold); bars[1].setAttribute('opacity', 0.85);
+    txt('選ぶ', {x: X0 + 100 + W / 2, y: 50, fill: C.gold, 'font-weight': 700, 'font-size': 15}, svg);
+    await sleep(1000); if (!alive()) return;
+    lockT.textContent = '選んだ 1 つだけ測る';
+    lockV.textContent = 'ViT-B → 94.3%';
+  });
+
+  // ---------------- 4. kNN
+  setup('w9-knn', async function (svg, alive) {
+    var rnd = rng(11), pts = [];
+    var centers = [[140, 110], [330, 90], [250, 240]];
+    centers.forEach(function (c, k) {
+      for (var i = 0; i < 10; i++) {
+        var x = c[0] + (rnd() - 0.5) * 140, y = c[1] + (rnd() - 0.5) * 100;
+        pts.push({x: x, y: y, k: k});
+        el('circle', {cx: x, cy: y, r: 7, fill: CLS[k], opacity: 0.85}, svg);
+      }
+    });
+    txt('● 学習用（色 ＝ クラス）　◎ 評価用', {x: 240, y: 318, fill: C.sub, 'font-size': 12}, svg);
+    el('rect', {x: 520, y: 20, width: 360, height: 280, rx: 10, fill: '#161616', stroke: '#333'}, svg);
+    txt('kNN（k=1）の答え', {x: 700, y: 46, 'font-weight': 700}, svg);
+    var log = [];
+    var queries = [{x: 150, y: 120, k: 0, note: ''}, {x: 290, y: 175, k: 1, note: ''}, {x: pts[4].x + 1, y: pts[4].y + 1, k: 0, note: 'leak'}];
+    for (var q = 0; q < queries.length && alive(); q++) {
+      var Q = queries[q];
+      var best = null, bd = 1e9;
+      pts.forEach(function (p) { var d = Math.hypot(p.x - Q.x, p.y - Q.y); if (d < bd) { bd = d; best = p; } });
+      var ring = el('circle', {cx: Q.x, cy: Q.y, r: 2, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'}, svg);
+      var qd = el('circle', {cx: Q.x, cy: Q.y, r: 9, fill: '#111', stroke: '#fff', 'stroke-width': 3}, svg);
+      await sleep(500);
+      for (var r = 2; r <= Math.max(bd, 3) && alive(); r += 3) { ring.setAttribute('r', r); await sleep(25); }
+      if (!alive()) return;
+      el('line', {x1: Q.x, y1: Q.y, x2: best.x, y2: best.y, stroke: '#fff', 'stroke-width': 2}, svg);
+      await sleep(400);
+      qd.setAttribute('fill', CLS[best.k]);
+      var ok = best.k === Q.k;
+      var line = (q + 1) + '. 一番近い学習用の色をまねる → ' + (ok ? '正解 ✓' : '外れ ✗（本当は' + ['青', '黄', '緑'][Q.k] + '）');
+      txt(line, {x: 540, y: 86 + q * 56, 'text-anchor': 'start', fill: ok ? C.green : C.red, 'font-size': 13}, svg);
+      if (Q.note === 'leak') {
+        el('circle', {cx: Q.x, cy: Q.y, r: 18, fill: 'none', stroke: C.red, 'stroke-width': 3}, svg);
+        txt('ほぼ同じ写真 → 当たって当然（リーク？）', {x: 540, y: 108 + q * 56, 'text-anchor': 'start', fill: C.red, 'font-size': 13}, svg);
+      }
+      await sleep(1200);
+    }
+    if (!alive()) return;
+    txt('学習はしない．似ている写真を探すだけ', {x: 700, y: 280, fill: C.gold, 'font-size': 14}, svg);
+  });
+
+  // ---------------- 5. 写真とシードを同時に選び直す（SD）
+  setup('w9-boot', async function (svg, alive) {
+    var rnd = rng(5), R = 5, N = 12, cs = 26, X = 80, Y = 40;
+    var M = [];
+    for (var r = 0; r < R; r++) {
+      txt('シード' + r, {x: X - 34, y: Y + r * cs + 18, fill: C.sub, 'font-size': 12}, svg);
+      M.push([]);
+      for (var c = 0; c < N; c++) {
+        var ok = rnd() < (c % 5 === 0 ? 0.4 : 0.92);
+        M[r].push(ok);
+        el('rect', {x: X + c * cs, y: Y + r * cs, width: cs - 3, height: cs - 3, rx: 3, fill: ok ? '#2e4a30' : '#5a2626'}, svg);
+        txt(ok ? '○' : '×', {x: X + c * cs + 11, y: Y + r * cs + 17, fill: ok ? C.green : C.red, 'font-size': 13}, svg);
+      }
+    }
+    txt('評価用の写真 →', {x: X + 60, y: Y - 10, fill: C.sub, 'font-size': 12}, svg);
+    var hl = el('rect', {x: X - 4, y: Y - 2, width: N * cs + 5, height: cs + 1, fill: 'none', stroke: C.gold, 'stroke-width': 3, rx: 4}, svg);
+    var marks = el('g', {}, svg);
+    var HX = 520, HB = 250, bins = {};
+    el('line', {x1: HX, y1: HB, x2: HX + 340, y2: HB, stroke: C.gray}, svg);
+    for (var v = 50; v <= 100; v += 10) txt(v + '%', {x: HX + (v - 50) * 6.6, y: HB + 18, fill: C.sub, 'font-size': 11}, svg);
+    var cap = txt('', {x: 690, y: 30, fill: C.gold, 'font-size': 14}, svg);
+    var accT = txt('', {x: X + N * cs / 2, y: Y + R * cs + 52, 'font-size': 15}, svg);
+    var vals = [];
+    for (var it = 0; it < 60 && alive(); it++) {
+      var s = Math.floor(rnd() * R), pick = [];
+      for (var j = 0; j < N; j++) pick.push(Math.floor(rnd() * N));
+      var acc = pick.reduce(function (a, c) { return a + (M[s][c] ? 1 : 0); }, 0) / N * 100;
+      vals.push(acc);
+      var slow = it < 3;
+      cap.textContent = slow ? 'シードを 1 つ，写真を 12 枚（同じ写真が 2 回でもよい）選び直す' : '2000 回くり返す（ここでは 60 回）';
+      hl.setAttribute('y', Y + s * cs - 2);
+      while (marks.firstChild) marks.removeChild(marks.firstChild);
+      var cnt = {};
+      pick.forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1; });
+      Object.keys(cnt).forEach(function (c) {
+        el('rect', {x: X + c * cs, y: Y + s * cs, width: cs - 3, height: cs - 3, rx: 3, fill: 'none', stroke: '#fff', 'stroke-width': 2}, marks);
+        txt('×' + cnt[c], {x: X + c * cs + 11, y: Y + R * cs + 16, fill: '#fff', 'font-size': 11}, marks);
+      });
+      accT.textContent = '正解率 ' + acc.toFixed(1) + '%';
+      var b = Math.round(acc / 100 * N);
+      bins[b] = (bins[b] || 0) + 1;
+      el('circle', {cx: HX + (b / N * 100 - 50) * 6.6, cy: HB - 6 - (bins[b] - 1) * 10, r: 4.5, fill: C.blue}, svg);
+      await sleep(slow ? 1600 : 120);
+    }
+    if (!alive()) return;
+    var m = vals.reduce(function (a, b) { return a + b; }) / vals.length;
+    var sd = Math.sqrt(vals.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / (vals.length - 1));
+    cap.textContent = '点の散らばり（SD）＝ 約 ' + sd.toFixed(1) + ' ポイント';
+    el('line', {x1: HX + (m - sd - 50) * 6.6, y1: HB + 30, x2: HX + (m + sd - 50) * 6.6, y2: HB + 30, stroke: C.gold, 'stroke-width': 4}, svg);
+  });
+
+  // ---------------- 6. オプション：楽譜 → ピアノロール → 画像 → ResNet18
+  setup('w9-roll', async function (svg, alive) {
+    var rnd = rng(7), ROWS = 22, COLS = 40, X0 = 40, Y0 = 50, cw = 8, ch = 9;
+    txt('① 楽譜（MIDI）：いつ・どの鍵を・どれだけ弾いたか', {x: X0, y: 30, 'text-anchor': 'start', fill: C.sub}, svg);
+    el('rect', {x: X0, y: Y0, width: COLS * cw, height: ROWS * ch, fill: '#111', stroke: '#333'}, svg);
+    txt('高い音', {x: X0 - 6, y: Y0 + 10, 'text-anchor': 'end', fill: C.sub, 'font-size': 11}, svg);
+    txt('低い音', {x: X0 - 6, y: Y0 + ROWS * ch, 'text-anchor': 'end', fill: C.sub, 'font-size': 11}, svg);
+    txt('時間 →', {x: X0 + COLS * cw, y: Y0 + ROWS * ch + 16, 'text-anchor': 'end', fill: C.sub, 'font-size': 11}, svg);
+    var notes = [], row = 11;
+    for (var t = 0; t < COLS; t += 2) {
+      row = Math.max(1, Math.min(ROWS - 2, row + Math.round((rnd() - 0.5) * 6)));
+      notes.push([t, row, 2 + Math.floor(rnd() * 3)]);
+      if (rnd() < 0.5) notes.push([t, Math.min(ROWS - 1, row + 4 + Math.floor(rnd() * 3)), 4]);
+    }
+    var bars = el('g', {}, svg);
+    for (var i = 0; i < notes.length && alive(); i++) {
+      var n = notes[i];
+      el('rect', {x: X0 + n[0] * cw, y: Y0 + n[1] * ch + 1, width: Math.min(n[2], COLS - n[0]) * cw - 1, height: ch - 2, rx: 2, fill: C.gold}, bars);
+      await sleep(70);
+    }
+    if (!alive()) return;
+    await sleep(500);
+    txt('② ピアノロール：鳴っている所＝1，ほか＝0 → 白黒の画像（88 鍵 × 100 コマ）', {x: X0, y: Y0 + ROWS * ch + 40, 'text-anchor': 'start', fill: C.ink}, svg);
+    for (var k = 0; k < bars.children.length; k++) bars.children[k].setAttribute('fill', '#fff');
+    el('rect', {x: X0, y: Y0, width: COLS * cw, height: ROWS * ch, fill: 'none', stroke: '#fff', 'stroke-width': 2}, svg);
+    await sleep(1200);
+    if (!alive()) return;
+    var ax = X0 + COLS * cw + 30;
+    txt('→', {x: ax + 20, y: Y0 + 106, fill: C.sub, 'font-size': 22}, svg);
+    var bx = ax + 50;
+    el('rect', {x: bx, y: Y0 + 40, width: 150, height: 120, rx: 10, fill: '#22304a', stroke: C.blue}, svg);
+    txt('③ ResNet18', {x: bx + 75, y: Y0 + 85, fill: C.blue, 'font-weight': 700}, svg);
+    txt('写真で学習済み', {x: bx + 75, y: Y0 + 107, fill: C.sub, 'font-size': 12}, svg);
+    txt('凍結（変えない）', {x: bx + 75, y: Y0 + 127, fill: C.sub, 'font-size': 12}, svg);
+    await sleep(900);
+    if (!alive()) return;
+    var fx = bx + 175;
+    txt('特徴 512 個', {x: fx + 10, y: Y0 + 30, fill: C.sub, 'font-size': 12}, svg);
+    for (var j = 0; j < 12; j++) el('rect', {x: fx, y: Y0 + 40 + j * 10, width: 20, height: 8, fill: C.purple, opacity: 0.3 + rnd() * 0.7}, svg);
+    await sleep(700);
+    if (!alive()) return;
+    var hx = fx + 45;
+    el('rect', {x: hx, y: Y0 + 70, width: 80, height: 60, rx: 8, fill: '#3a2a10', stroke: C.gold}, svg);
+    txt('④ 最後の層', {x: hx + 40, y: Y0 + 96, fill: C.gold, 'font-size': 12}, svg);
+    txt('ここだけ学習', {x: hx + 40, y: Y0 + 114, fill: C.gold, 'font-size': 11}, svg);
+    await sleep(700);
+    var names = ['バッハ', 'ベートーヴェン', 'ショパン'], probs = [0.12, 0.18, 0.70];
+    for (var c = 0; c < 3 && alive(); c++) {
+      var yy = Y0 + 45 + c * 45;
+      txt(names[c], {x: hx + 100, y: yy + 5, 'text-anchor': 'start', fill: c === 2 ? C.green : C.sub, 'font-size': 13}, svg);
+      el('rect', {x: hx + 100, y: yy + 12, width: 120 * probs[c], height: 10, fill: c === 2 ? C.green : C.gray}, svg);
+      await sleep(300);
+    }
+    if (!alive()) return;
+    txt('楽譜もテンソルにすれば，写真と同じやり方で分類できる', {x: 450, y: 312, fill: C.gold, 'font-size': 15, 'font-weight': 700}, svg);
+  });
+
+  // ---------------- 7. オプション：作品で分ける（曲名で分けるとリーク）
+  setup('w9-split', async function (svg, alive) {
+    var works = [['Op.25', C.blue, 3], ['Op.57', C.gold, 2], ['BWV 846', C.green, 3], ['Op.35', C.purple, 2]];
+    var spell = {0: ['12 Etudes, Op. 25', 'Complete Etudes, Opus 25', 'Etudes Op.25'], 1: ['Sonata Op. 57', 'Appassionata, Op. 57'],
+                 2: ['Prelude and Fugue in C, WTC I', 'BWV 846', 'Prelude & Fugue BWV 846'], 3: ['Sonata No. 2, Op. 35', 'Sonata 2 Op 35']};
+    function panel(x, title, good) {
+      el('rect', {x: x, y: 20, width: 420, height: 250, rx: 10, fill: '#161616', stroke: '#333'}, svg);
+      txt(title, {x: x + 210, y: 44, fill: good ? C.green : C.red, 'font-weight': 700}, svg);
+      txt('学習用', {x: x + 105, y: 70, fill: C.sub, 'font-size': 12}, svg);
+      txt('評価用', {x: x + 315, y: 70, fill: C.sub, 'font-size': 12}, svg);
+      el('line', {x1: x + 210, y1: 60, x2: x + 210, y2: 260, stroke: '#444', 'stroke-dasharray': '4 4'}, svg);
+    }
+    panel(20, '✗ 曲名の文字で分ける', false);
+    panel(460, '✓ 作品で分ける', true);
+    var rows = {L: [0, 0], R: [0, 0]};
+    for (var w = 0; w < works.length && alive(); w++) {
+      var W = works[w];
+      for (var k = 0; k < W[2] && alive(); k++) {
+        // 左：書き方ごとにばらばらに分かれる（同じ作品が両側に）
+        var sideL = (w + k) % 2, xs = 20 + (sideL ? 225 : 15), ys = 82 + rows.L[sideL]++ * 18;
+        el('rect', {x: xs, y: ys, width: 180, height: 14, rx: 3, fill: W[1], opacity: 0.85}, svg);
+        txt(spell[w][k], {x: xs + 4, y: ys + 11, 'text-anchor': 'start', fill: '#111', 'font-size': 10}, svg);
+        // 右：作品ごとにまとめて片側へ
+        var sideR = w === 1 ? 1 : 0, xr = 460 + (sideR ? 225 : 15), yr = 82 + rows.R[sideR]++ * 18;
+        el('rect', {x: xr, y: yr, width: 180, height: 14, rx: 3, fill: W[1], opacity: 0.85}, svg);
+        txt(spell[w][k], {x: xr + 4, y: yr + 11, 'text-anchor': 'start', fill: '#111', 'font-size': 10}, svg);
+        await sleep(260);
+      }
+    }
+    if (!alive()) return;
+    txt('同じ作品（同じ色）が両側に → 覚えて当たる', {x: 230, y: 292, fill: C.red, 'font-size': 13}, svg);
+    txt('同じ色は片側だけ → 初めて見る作品で測れる', {x: 670, y: 292, fill: C.green, 'font-size': 13}, svg);
+  });
+})();
+</script>
+
+</body>
+</html>

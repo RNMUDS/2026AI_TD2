@@ -472,7 +472,7 @@ a.sub-item:hover {
 }
 </style>
 
-<nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
+<nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_9.html">9</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
   <a href="#sec-diff">Ⅰとの違い</a>
   <a href="#sec-photo">写真の準備</a>
   <a href="#sec-llm">LLM の使い方</a>
@@ -524,7 +524,7 @@ a.sub-item:hover {
 <section id="sec-photo" style="padding-top:1rem;padding-bottom:0">
   <div class="container">
     <div class="card" style="border-left:4px solid #FFB800">
-      <div class="card-header"><h3>写真の準備（第8回の前日までに）</h3></div>
+      <div class="card-header"><h3>写真の準備</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">項目</th><th>決まり</th></tr>
         <tr><td>3クラス</td><td>自分が見分けたい3クラスを決める。家にある物でよい。物の種類より、置き方・向き・状態の違いのほうが AI にとって難しく面白い。AIテクデザⅠの第4回の2クラスに1クラス足してもよい。例（かっこ内は評価用の撮り方の例）：<ul style="margin:0.3rem 0 0 1.2rem;padding:0">
@@ -581,7 +581,7 @@ a.sub-item:hover {
       <table style="font-size:0.85rem">
         <tr><th style="width:4rem">段階</th><th style="width:3rem">回</th><th style="width:10rem">テーマ</th><th>やること</th><th style="width:5rem">資料</th></tr>
         <tr><td>決める</td><td>8</td><td>ゼロショット（11/24・オンライン）</td><td>自分の写真で学習せず、文だけで分類する（SigLIP2）。ゼロショットの正解率が基準値／評価用を決める（似ている上位8組を目で見て点検）</td><td><a href="aitd2_week_8.html" style="color:#4FC3F7">授業ページ</a></td></tr>
-        <tr><td rowspan="4">選ぶ</td><td>9</td><td>転移学習（Transformer）</td><td>学習済みのモデル（前回：ResNet18＝CNN／今回：ViT・DINOv2＝Transformer）を凍結し、最後の層だけを自分の写真で学習する</td><td><span style="color:#666">準備中</span></td></tr>
+        <tr><td rowspan="4">選ぶ</td><td>9</td><td>転移学習（12/1）</td><td>ResNet18（CNN）・ViT-B・DINOv2（Transformer）を凍結し、最後の層だけを学習。検証用で選び、評価用は1回。kNN で学習の効果とリークを確かめる</td><td><a href="aitd2_week_9.html" style="color:#4FC3F7">授業ページ</a></td></tr>
         <tr><td>10</td><td>注意機構</td><td>attention を自分で書いて確かめる・注意マップ／背景をぼかすテスト</td><td><span style="color:#666">準備中</span></td></tr>
         <tr><td>11</td><td>LoRA</td><td>凍結・LoRA・最後の2層の微調整を比べる／rank 4 と 16。中間発表</td><td><span style="color:#666">準備中</span></td></tr>
         <tr><td>12</td><td>ハイパーパラメータの比較</td><td>教科書第11章の MLflow で、最適化手法・バッチサイズ・学習率から比べる設定を自分で決めて回し、画面で比べる（Optuna はオプション課題）</td><td><span style="color:#666">準備中</span></td></tr>
