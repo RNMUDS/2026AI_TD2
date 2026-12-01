@@ -693,7 +693,7 @@ a.sub-item:hover {
     <div class="card standard">
       <div class="card-header"><h3>モデルは検証用の正解率で選ぶ → テスト（評価）用で測るのは、選んだモデル1つだけ</h3></div>
       <button class="replay" data-replay="w9-val">▶ もう一度</button>
-      <svg id="w9-val" class="anim" viewBox="0 0 900 260" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけをテスト（評価）用で測る"></svg>
+      <svg id="w9-val" class="anim" viewBox="0 0 900 285" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけをテスト（評価）用で測る"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
         <li><strong>検証用</strong>＝学習用の 1/4。モデルを選ぶためだけに使う</li>
         <li><strong>シード</strong>＝乱数の「種」の番号。どの写真を検証用に取り分けるか、最後の層の初期値、学習する写真の順番は乱数で決まる。シードが同じなら毎回同じ結果、変えると結果が少し変わる</li>
@@ -1193,11 +1193,11 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       var m = VAL[n].reduce(function (a, b) { return a + b; }) / 5;
       bars[k].style.transition = 'all 800ms';
       bars[k].setAttribute('y', BASE - m * H); bars[k].setAttribute('height', m * H);
-      txt(m.toFixed(1), {x: X0 + k * 100 + W / 2, y: BASE - m * H - 12, fill: C.sub, 'font-size': 12}, svg);
+      txt('平均 ' + m.toFixed(1) + '%', {x: X0 + k * 100 + W / 2, y: BASE + 42, fill: C.ink, 'font-size': 13, 'font-weight': 700}, svg);   // 点と重ならないよう軸の下に
     });
     await sleep(1300); if (!alive()) return;
     bars[1].setAttribute('fill', C.gold); bars[1].setAttribute('opacity', 0.85);
-    txt('選ぶ', {x: X0 + 100 + W / 2, y: 50, fill: C.gold, 'font-weight': 700, 'font-size': 15}, svg);
+    txt('選ぶ', {x: X0 + 100 + W / 2, y: BASE - 50, fill: '#111', 'font-weight': 700, 'font-size': 16}, svg);   // 点と重ならないよう棒の中に
     await sleep(1000); if (!alive()) return;
     lockT.textContent = '選んだ 1 つだけ測る';
     lockV.textContent = 'ViT-B → 94.3%';
