@@ -477,7 +477,7 @@ a.sub-item:hover {
   <a href="#sec-flow">本日の流れ</a>
   <a href="#sec-prep">0. 準備</a>
   <a href="#sec-photo">撮影</a>
-  <a href="#sec-ex1" class="nav-assignment">演習1 評価用を決める</a>
+  <a href="#sec-ex1" class="nav-assignment">演習1 テスト（評価）用を決める</a>
   <a href="#sec-ex2" class="nav-assignment">演習2 ゼロショット</a>
   <a href="#sec-slides" class="nav-assignment">スライド</a>
   <a href="#sec-present" class="nav-assignment">グループ内プレゼン</a>
@@ -490,7 +490,7 @@ a.sub-item:hover {
     <div class="hero-badge">人工知能(AI)テクノロジデザインⅡ（AI_TD2）─ 2026年度 4学期</div>
     <p style="font-size:0.85rem;opacity:0.7;margin-bottom:0.3rem">武蔵野大学データサイエンス学部　中村 亮太</p>
     <h1>第8回：ゼロショット ― 自分の写真で学習せず、文だけで分類する</h1>
-    <p>① 事前に撮った3クラスの写真を<strong>学習用</strong>（モデルに見せる写真）と<strong>評価用（テスト用）</strong>（正解率を測るためだけの写真）に分け、評価用に問題がないか確かめる。評価用は第14回まで変えない。② 自分の写真を一度も学習させていないモデルで分類し、何%当たるかを測る。測った正解率が、第9回から作るモデルが超えるべき<strong>基準値</strong>になる。③ 結果をスライド3枚にまとめ、バーチャル空間でグループ内プレゼンをする。もらった質問と答えを4枚目（質疑応答）にまとめる。</p>
+    <p>① 事前に撮った3クラスの写真を<strong>学習用</strong>（モデルに見せる写真）と<strong>テスト（評価）用</strong>（正解率を測るためだけの写真）に分け、テスト（評価）用に問題がないか確かめる。テスト（評価）用は第14回まで変えない。② 自分の写真を一度も学習させていないモデルで分類し、何%当たるかを測る。測った正解率が、第9回から作るモデルが超えるべき<strong>基準値</strong>になる。③ 結果をスライド3枚にまとめ、バーチャル空間でグループ内プレゼンをする。もらった質問と答えを4枚目（質疑応答）にまとめる。</p>
   </div>
 </header>
 
@@ -501,8 +501,8 @@ a.sub-item:hover {
       <div class="card-header"><h3>📌 今日やること</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
-        <tr><td><strong>撮影</strong></td><td>3クラス × 学習用 40 枚・評価用 20 枚。評価用は別の部屋・別の照明で撮る。授業中は撮り直しだけ</td><td>使う場面に近い評価用を作る</td></tr>
-        <tr><td><strong>演習1</strong></td><td>DINOv2 で、学習用と評価用のすべての組の似ている度合いを計算する（自分でコードを1行書く）。評価用の写真ごとに一番似ている学習用を選び、似ている順に8組を目で見て点検表を書く。問題があれば撮り直す。最後に評価用の写真の一覧を記録する（第14回まで変えない）</td><td>評価用が学習用と「別物」か</td></tr>
+        <tr><td><strong>撮影</strong></td><td>3クラス × 学習用 40 枚・テスト（評価）用 20 枚。テスト（評価）用は別の部屋・別の照明で撮る。授業中は撮り直しだけ</td><td>使う場面に近いテスト（評価）用を作る</td></tr>
+        <tr><td><strong>演習1</strong></td><td>DINOv2 で、学習用とテスト（評価）用のすべての組の似ている度合いを計算する（自分でコードを1行書く）。テスト（評価）用の写真ごとに一番似ている学習用を選び、似ている順に8組を目で見て点検表を書く。問題があれば撮り直す。最後にテスト（評価）用の写真の一覧を記録する（第14回まで変えない）</td><td>テスト（評価）用が学習用と「別物」か</td></tr>
         <tr><td><strong>演習2</strong></td><td>ラベル文を3通り書き、SigLIP2 で学習せずに分類する（当たり・外れを出すコードを1行書く）。差をブートストラップで判定する</td><td>学習しなくてもどこまで当たるか（基準値）</td></tr>
         <tr><td><strong>プレゼン</strong></td><td>スライド3枚（問い・結果・判断）を作り、グループ内で3分ずつ発表する。聞き手は相手の数値を問う質問を1つ。発表後、もらった質問と答え直しをスライド④（質疑応答）にまとめる</td><td>自分の数値で判断を説明できるか</td></tr>
       </table>
@@ -511,12 +511,13 @@ a.sub-item:hover {
 <rect x="10" y="20" width="122" height="110" rx="10" fill="#161616" stroke="#FFB800" stroke-width="2"/>
 <text x="71.0" y="52" text-anchor="middle" fill="#FFB800" font-size="16" font-weight="700">撮影</text>
 <text x="71.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">3クラス</text>
-<text x="71.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">学習 40・評価 20</text>
+<text x="71.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">学習 40・テスト 20</text>
 <line x1="134" y1="75" x2="146" y2="75" stroke="#888" stroke-width="2" marker-end="url(#ah_flow)"/>
 <rect x="148" y="20" width="122" height="110" rx="10" fill="#161616" stroke="#FFB800" stroke-width="2"/>
 <text x="209.0" y="52" text-anchor="middle" fill="#FFB800" font-size="16" font-weight="700">演習1</text>
-<text x="209.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">似すぎた組を探して</text>
-<text x="209.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">評価用を決める</text>
+<text x="209.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">似すぎた組を探し</text>
+<text x="209.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">テスト（評価）用</text>
+<text x="209.0" y="118" text-anchor="middle" fill="#bbb" font-size="12">を決める</text>
 <line x1="272" y1="75" x2="284" y2="75" stroke="#888" stroke-width="2" marker-end="url(#ah_flow)"/>
 <rect x="286" y="20" width="122" height="110" rx="10" fill="#161616" stroke="#4FC3F7" stroke-width="2"/>
 <text x="347.0" y="52" text-anchor="middle" fill="#4FC3F7" font-size="16" font-weight="700">演習2</text>
@@ -525,8 +526,9 @@ a.sub-item:hover {
 <line x1="410" y1="75" x2="422" y2="75" stroke="#888" stroke-width="2" marker-end="url(#ah_flow)"/>
 <rect x="424" y="20" width="122" height="110" rx="10" fill="#161616" stroke="#4FC3F7" stroke-width="2"/>
 <text x="485.0" y="52" text-anchor="middle" fill="#4FC3F7" font-size="16" font-weight="700">基準値</text>
-<text x="485.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">評価用の正解率</text>
-<text x="485.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">例 70.0%</text>
+<text x="485.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">テスト（評価）用</text>
+<text x="485.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">の正解率</text>
+<text x="485.0" y="118" text-anchor="middle" fill="#bbb" font-size="12">例 70.0%</text>
 <line x1="548" y1="75" x2="560" y2="75" stroke="#888" stroke-width="2" marker-end="url(#ah_flow)"/>
 <rect x="562" y="20" width="122" height="110" rx="10" fill="#161616" stroke="#B388FF" stroke-width="2"/>
 <text x="623.0" y="52" text-anchor="middle" fill="#B388FF" font-size="16" font-weight="700">スライド3枚</text>
@@ -541,16 +543,16 @@ a.sub-item:hover {
 <text x="899.0" y="52" text-anchor="middle" fill="#B388FF" font-size="16" font-weight="700">スライド④</text>
 <text x="899.0" y="82" text-anchor="middle" fill="#bbb" font-size="12">質疑応答</text>
 <text x="899.0" y="100" text-anchor="middle" fill="#bbb" font-size="12">答え直し</text>
-<text x="480" y="158" text-anchor="middle" fill="#bbb" font-size="12.5">今日の写真と評価用は第14回まで使う。今日の正解率が、第9回から作るモデルが超えるべき「基準値」</text>
+<text x="480" y="158" text-anchor="middle" fill="#bbb" font-size="12.5">今日の写真とテスト（評価）用は第14回まで使う。今日の正解率が、第9回から作るモデルが超えるべき「基準値」</text>
 </svg>
 
       <table style="font-size:0.82rem;margin-top:0.8rem">
         <tr><th style="width:9rem">用語</th><th>意味</th></tr>
         <tr><td>学習用</td><td>モデルに見せて、クラスの違いを覚えさせる写真</td></tr>
-        <tr><td>評価用（テスト用）</td><td>モデルには見せずに、モデルの正解率を測るためだけに使う写真。今日決めたら第14回まで同じ写真を使い、毎回のモデルを同じ評価用で測って比べる</td></tr>
-        <tr><td>リーク</td><td>評価用とほぼ同じ写真（同じ物・同じ背景・連写）が学習用にもあること。正解率が実力より高く出る</td></tr>
+        <tr><td>テスト（評価）用</td><td>モデルには見せずに、モデルの正解率を測るためだけに使う写真。今日決めたら第14回まで同じ写真を使い、毎回のモデルを同じテスト（評価）用で測って比べる</td></tr>
+        <tr><td>リーク</td><td>テスト（評価）用とほぼ同じ写真（同じ物・同じ背景・連写）が学習用にもあること。正解率が実力より高く出る</td></tr>
         <tr><td>ゼロショット</td><td>自分の写真で学習せず、クラスの説明文（ラベル文）だけで分類すること</td></tr>
-        <tr><td>ブートストラップ</td><td>評価用の写真を「戻しながら選び直す」ことを繰り返し、正解率のぶれを見る方法</td></tr>
+        <tr><td>ブートストラップ</td><td>テスト（評価）用の写真を「戻しながら選び直す」ことを繰り返し、正解率のぶれを見る方法</td></tr>
       </table>
       <p style="font-size:0.82rem;color:#999;margin-top:0.5rem">Ⅱのテーマ：<strong>自分の課題に合わせて，使える形にする</strong>。今日の写真を第14回まで使う。毎回のスライド（3枚＋質疑応答1枚）を書きため、第14回の最終発表に使う。</p>
     </div>
@@ -581,11 +583,11 @@ a.sub-item:hover {
       <div class="card-header"><h3>本日の流れ（150分・オンライン）</h3></div>
       <table style="font-size:0.82rem">
         <tr><th style="width:6rem">時間</th><th>内容</th></tr>
-        <tr><td>事前</td><td><a href="#sec-photo" style="color:#4FC3F7"><strong>撮影</strong></a>（3クラス × 学習用 40・評価用 20）と<a href="#sec-prep" style="color:#4FC3F7">学習済みモデルの重みのダウンロード</a>（SigLIP2 約 1.4GB・DINOv2 約 88MB など、計 約 1.9GB）</td></tr>
+        <tr><td>事前</td><td><a href="#sec-photo" style="color:#4FC3F7"><strong>撮影</strong></a>（3クラス × 学習用 40・テスト（評価）用 20）と<a href="#sec-prep" style="color:#4FC3F7">学習済みモデルの重みのダウンロード</a>（SigLIP2 約 1.4GB・DINOv2 約 88MB など、計 約 1.9GB）</td></tr>
         <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a>：資料の取り込み・ライブラリの追加</td></tr>
         <tr><td>10–20</td><td>撮り直し・足りない写真を足す</td></tr>
-        <tr><td>20–55</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 似ている度合いを計算 → 上位8組を目で見る → 点検表 → 評価用を記録</td></tr>
-        <tr><td>55–90</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> ラベル文3通りを学習用で比べて選ぶ → 評価用で1回 → 考察</td></tr>
+        <tr><td>20–55</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 似ている度合いを計算 → 上位8組を目で見る → 点検表 → テスト（評価）用を記録</td></tr>
+        <tr><td>55–90</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> ラベル文3通りを学習用で比べて選ぶ → テスト（評価）用で1回 → 考察</td></tr>
         <tr><td>90–110</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド3枚</strong></a>を作る</td></tr>
         <tr><td>110–140</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（バーチャル空間・1人 3分＋質疑 2分）</td></tr>
         <tr><td>140–150</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド④ 質疑応答</strong></a>を作る → 提出</td></tr>
@@ -653,15 +655,15 @@ a.sub-item:hover {
 
       <table style="font-size:0.85rem">
         <tr><th style="width:8rem">項目</th><th>決まり</th></tr>
-        <tr><td>① 3クラス</td><td>自分が見分けたい3クラスを決める。物の種類より、置き方・向き・状態の違いのほうが、AI にとって難しく面白い。AIテクデザⅠの第4回の2クラスに1クラス足してもよい。例（かっこ内は評価用の撮り方の例）：<ul style="margin:0.3rem 0 0 1.2rem;padding:0">
-            <li>ペンの置き方：縦・横・斜め（評価用：別の部屋の机で、別のペンで）</li>
-            <li>机の上の配置：お気に入りの配置・ふつう・散らかっている（評価用：別の日に並べ直して）</li>
-            <li>マグカップの取っ手の向き：右・左・正面（評価用：夜の照明・別の棚で）</li>
-            <li>靴の脱ぎ方：そろっている・片方が倒れている・ばらばら（評価用：別の日・朝と夜）</li>
-            <li>はさみの状態：閉じている・半分開いている・開いている（評価用：引き出しの中・床の上）</li>
+        <tr><td>① 3クラス</td><td>自分が見分けたい3クラスを決める。物の種類より、置き方・向き・状態の違いのほうが、AI にとって難しく面白い。AIテクデザⅠの第4回の2クラスに1クラス足してもよい。例（かっこ内はテスト（評価）用の撮り方の例）：<ul style="margin:0.3rem 0 0 1.2rem;padding:0">
+            <li>ペンの置き方：縦・横・斜め（テスト（評価）用：別の部屋の机で、別のペンで）</li>
+            <li>机の上の配置：お気に入りの配置・ふつう・散らかっている（テスト（評価）用：別の日に並べ直して）</li>
+            <li>マグカップの取っ手の向き：右・左・正面（テスト（評価）用：夜の照明・別の棚で）</li>
+            <li>靴の脱ぎ方：そろっている・片方が倒れている・ばらばら（テスト（評価）用：別の日・朝と夜）</li>
+            <li>はさみの状態：閉じている・半分開いている・開いている（テスト（評価）用：引き出しの中・床の上）</li>
           </ul></td></tr>
         <tr><td>② 学習用</td><td>1クラス 40 枚（最低 20 枚）。向き・距離・置き方を変える</td></tr>
-        <tr><td>③ 評価用（テスト用）</td><td>1クラス 20 枚（最低 10 枚）。<strong>別の部屋・別の照明</strong>で撮る。別の個体（別の1本のペン）があれば、評価用には別の個体を使う。無ければ同じ物でよいが、背景と照明は必ず変える</td></tr>
+        <tr><td>③ テスト（評価）用</td><td>1クラス 20 枚（最低 10 枚）。<strong>別の部屋・別の照明</strong>で撮る。別の個体（別の1本のペン）があれば、テスト（評価）用には別の個体を使う。無ければ同じ物でよいが、背景と照明は必ず変える</td></tr>
         <tr><td>④ 置き場所</td><td><code>assets/c2photos/train/&lt;クラス名&gt;/</code> と <code>assets/c2photos/eval/&lt;クラス名&gt;/</code>。クラス名は半角英数字で両方そろえる</td></tr>
         <tr><td>自分で撮る</td><td>スマホで<strong>自分で撮った写真だけ</strong>を使う。ネットの画像や配られたデータは使わない</td></tr>
       </table>
@@ -679,7 +681,7 @@ a.sub-item:hover {
 <path d="M70,126 v13 h12" fill="none" stroke="#555"/>
 <text x="90" y="144" text-anchor="start" fill="#bbb" font-size="13">📁 diagonal/　　IMG_0081.HEIC …</text>
 <path d="M40,152 v13 h12" fill="none" stroke="#555"/>
-<text x="60" y="170" text-anchor="start" fill="#4FC3F7" font-size="13">📁 eval/　← 評価用（部屋B・夜）</text>
+<text x="60" y="170" text-anchor="start" fill="#4FC3F7" font-size="13">📁 eval/　← テスト（評価）用（部屋B・夜）</text>
 <path d="M70,178 v13 h12" fill="none" stroke="#555"/>
 <text x="90" y="196" text-anchor="start" fill="#bbb" font-size="13">📁 vertical/　　（20 枚）</text>
 <path d="M70,204 v13 h12" fill="none" stroke="#555"/>
@@ -708,7 +710,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">1</div>
-      <h2>演習1 評価用の写真を先に決める ― <code>ex1.ipynb</code>（35分）</h2>
+      <h2>演習1 テスト（評価）用の写真を先に決める ― <code>ex1.ipynb</code>（35分）</h2>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>何のための評価か</h3></div>
@@ -764,19 +766,19 @@ a.sub-item:hover {
 <text x="890" y="130" text-anchor="middle" fill="#bbb" font-size="12">最終発表</text>
 <line x1="890" y1="140" x2="890" y2="178" stroke="#4FC3F7" stroke-width="1.5" marker-end="url(#ah_roadmap)" stroke-dasharray="4 3"/>
 <rect x="30" y="182" width="920" height="44" rx="10" fill="#0a1a2e" stroke="#4FC3F7" stroke-width="2"/>
-<text x="490" y="210" text-anchor="middle" fill="#81D4FA" font-size="14" font-weight="700">毎回、同じ評価用（今日決めた写真）で正解率を測る → 数字を並べて比べられる</text>
+<text x="490" y="210" text-anchor="middle" fill="#81D4FA" font-size="14" font-weight="700">毎回、同じテスト（評価）用（今日決めた写真）で正解率を測る → 数字を並べて比べられる</text>
 </svg>
 
       <ul class="point-list" style="font-size:0.85rem">
         <li>毎回「<strong>まだ見せていない写真を、何%当てられるか</strong>（正解率）」を測り、どのモデルを使うかを決める</li>
-        <li>正解率を測るための写真が<strong>評価用</strong>。毎回同じ評価用で測るので、回をまたいで数字を比べられる</li>
+        <li>正解率を測るための写真が<strong>テスト（評価）用</strong>。毎回同じテスト（評価）用で測るので、回をまたいで数字を比べられる</li>
       </ul>
       <table style="font-size:0.85rem;margin-top:0.6rem">
         <tr><th style="width:6rem">写真</th><th>何に使うか</th><th style="width:9rem">枚数（1クラス）</th><th>撮り方</th></tr>
         <tr><td><strong>学習用</strong></td><td>モデルに見せて、クラスの違いを覚えさせる。モデルの選び方も学習用で決める</td><td>40 枚</td><td>向き・距離・置き方を変える</td></tr>
-        <tr><td><strong>評価用（テスト用）</strong></td><td>モデルには<strong>見せない</strong>。正解率を測るためだけに使う</td><td>20 枚</td><td>別の部屋・別の照明（実際に使う場面）</td></tr>
+        <tr><td><strong>テスト（評価）用</strong></td><td>モデルには<strong>見せない</strong>。正解率を測るためだけに使う</td><td>20 枚</td><td>別の部屋・別の照明（実際に使う場面）</td></tr>
       </table>
-<svg viewBox="0 0 980 480" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="学習用と評価用の違い" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
+<svg viewBox="0 0 980 480" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="学習用とテスト（評価）用の違い" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
 <defs><marker id="ah_split" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888"/></marker></defs>
 <rect x="10" y="10" width="420" height="250" rx="10" fill="#161616" stroke="#FFB800" stroke-width="2"/>
 <text x="220" y="40" text-anchor="middle" fill="#FFB800" font-size="15" font-weight="700">学習用（部屋A・昼）1クラス 40 枚</text>
@@ -800,7 +802,7 @@ a.sub-item:hover {
 <text x="355" y="216" text-anchor="start" fill="#bbb" font-size="13">斜め</text>
 <text x="220" y="250" text-anchor="middle" fill="#bbb" font-size="12">向き・距離・置き方を変えて撮る</text>
 <rect x="550" y="10" width="420" height="250" rx="10" fill="#161616" stroke="#4FC3F7" stroke-width="2"/>
-<text x="760" y="40" text-anchor="middle" fill="#4FC3F7" font-size="15" font-weight="700">評価用（テスト用）（部屋B・夜）1クラス 20 枚</text>
+<text x="760" y="40" text-anchor="middle" fill="#4FC3F7" font-size="15" font-weight="700">テスト（評価）用（部屋B・夜）1クラス 20 枚</text>
 <rect x="590" y="58" width="54" height="54" rx="4" fill="#1c2633" stroke="#444"/><g transform="translate(617,85) rotate(-85)"><rect x="-20.0" y="-3.5" width="32" height="7" rx="2" fill="#FFAB91"/><path d="M12.0,-3.5 L20.0,0 L12.0,3.5 z" fill="#ddd"/><rect x="-20.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
 <rect x="652" y="58" width="54" height="54" rx="4" fill="#1c2633" stroke="#444"/><g transform="translate(679,85) rotate(-90)"><rect x="-20.0" y="-3.5" width="32" height="7" rx="2" fill="#FFAB91"/><path d="M12.0,-3.5 L20.0,0 L12.0,3.5 z" fill="#ddd"/><rect x="-20.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
 <rect x="714" y="58" width="54" height="54" rx="4" fill="#1c2633" stroke="#444"/><g transform="translate(741,85) rotate(-95)"><rect x="-20.0" y="-3.5" width="32" height="7" rx="2" fill="#FFAB91"/><path d="M12.0,-3.5 L20.0,0 L12.0,3.5 z" fill="#ddd"/><rect x="-20.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
@@ -822,31 +824,31 @@ a.sub-item:hover {
 <line x1="760" y1="262" x2="575" y2="312" stroke="#4FC3F7" stroke-width="2" marker-end="url(#ah_split)" stroke-dasharray="6 4"/>
 <text x="760" y="326" text-anchor="end" fill="#4FC3F7" font-size="13">見せない（答え合わせだけ）</text>
 <line x1="490" y1="352" x2="490" y2="388" stroke="#888" stroke-width="2" marker-end="url(#ah_split)"/>
-<rect x="370" y="390" width="240" height="50" rx="10" fill="#0a1a2e" stroke="#4FC3F7" stroke-width="2"/>
-<text x="490" y="421" text-anchor="middle" fill="#81D4FA" font-size="13" font-weight="700">評価用で答え合わせ → 正解率</text>
-<text x="490" y="466" text-anchor="middle" fill="#bbb" font-size="12.5">🔒 評価用は今日決めて第14回まで同じ写真。毎回のモデルを同じ評価用で測るので、回をまたいで比べられる</text>
+<rect x="340" y="390" width="300" height="50" rx="10" fill="#0a1a2e" stroke="#4FC3F7" stroke-width="2"/>
+<text x="490" y="421" text-anchor="middle" fill="#81D4FA" font-size="13" font-weight="700">テスト（評価）用で答え合わせ → 正解率</text>
+<text x="490" y="466" text-anchor="middle" fill="#bbb" font-size="12.5">🔒 テスト（評価）用は今日決めて第14回まで同じ写真。毎回のモデルを同じテスト（評価）用で測るので、回をまたいで比べられる</text>
 </svg>
 
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>評価用を先に決めて、第14回まで変えない理由</h3></div>
-      <p style="font-size:0.85rem;margin-bottom:0.3rem"><strong>理由1　先に決める：評価用を見ながら選ぶと、正解率が実力より高く出る</strong></p>
+      <div class="card-header"><h3>テスト（評価）用を先に決めて、第14回まで変えない理由</h3></div>
+      <p style="font-size:0.85rem;margin-bottom:0.3rem"><strong>理由1　先に決める：テスト（評価）用を見ながら選ぶと、正解率が実力より高く出る</strong></p>
       <ul class="point-list" style="font-size:0.85rem">
-        <li>評価用 30 枚（1クラス 10 枚）では、写真を入れ替えるだけで正解率が 10 ポイントほど動く（教員の検証）。どの写真が入るかの運で、正解率が上下する</li>
-        <li>例：設定を 10 通り試し、評価用の正解率が一番高かった設定を選ぶ。選んだ設定には「実力」と「評価用の写真とのたまたまの相性」の両方が入っている。新しい写真で測り直すと、正解率は下がる</li>
-        <li>対策：<strong>選ぶのは学習用で行い、評価用は選んだ後に1回だけ測る</strong>。演習2 でも、ラベル文3通りは学習用で比べ、評価用は選んだ1つで1回だけ測る</li>
+        <li>テスト（評価）用 30 枚（1クラス 10 枚）では、写真を入れ替えるだけで正解率が 10 ポイントほど動く（教員の検証）。どの写真が入るかの運で、正解率が上下する</li>
+        <li>例：設定を 10 通り試し、テスト（評価）用の正解率が一番高かった設定を選ぶ。選んだ設定には「実力」と「テスト（評価）用の写真とのたまたまの相性」の両方が入っている。新しい写真で測り直すと、正解率は下がる</li>
+        <li>対策：<strong>選ぶのは学習用で行い、テスト（評価）用は選んだ後に1回だけ測る</strong>。演習2 でも、ラベル文3通りは学習用で比べ、テスト（評価）用は選んだ1つで1回だけ測る</li>
       </ul>
-      <p style="font-size:0.85rem;margin:0.8rem 0 0.3rem"><strong>理由2　第14回まで変えない：毎回同じ評価用で測らないと、回どうしを比べられない</strong></p>
+      <p style="font-size:0.85rem;margin:0.8rem 0 0.3rem"><strong>理由2　第14回まで変えない：毎回同じテスト（評価）用で測らないと、回どうしを比べられない</strong></p>
       <ul class="point-list" style="font-size:0.85rem">
-        <li>例：第8回は 60.0%、第9回は 85.0% だったとする。第9回で評価用を撮り直していたら、上がった理由が「モデルが良くなった」のか「評価用が簡単になった」のか分からない</li>
-        <li>評価用が同じなら、正解率の違いはモデルの違いだけから来る。第8回の基準値と、第9〜14回の各モデルを同じ物差しで比べられる</li>
-        <li>評価用の一覧と指紋は <code>results/c2_split.csv</code> に記録する。第9回からは、評価用の写真が1枚でも変わっているとノートブックが止まる</li>
+        <li>例：第8回は 60.0%、第9回は 85.0% だったとする。第9回でテスト（評価）用を撮り直していたら、上がった理由が「モデルが良くなった」のか「テスト（評価）用が簡単になった」のか分からない</li>
+        <li>テスト（評価）用が同じなら、正解率の違いはモデルの違いだけから来る。第8回の基準値と、第9〜14回の各モデルを同じ物差しで比べられる</li>
+        <li>テスト（評価）用の一覧と指紋は <code>results/c2_split.csv</code> に記録する。第9回からは、テスト（評価）用の写真が1枚でも変わっているとノートブックが止まる</li>
       </ul>
-      <p style="font-size:0.85rem;margin:0.8rem 0 0.3rem"><strong>理由3　評価用に入れてはいけない写真がある：今日しか撮り直せないので、今日点検する</strong></p>
+      <p style="font-size:0.85rem;margin:0.8rem 0 0.3rem"><strong>理由3　テスト（評価）用に入れてはいけない写真がある：今日しか撮り直せないので、今日点検する</strong></p>
       <table style="font-size:0.85rem">
         <tr><th style="width:13rem">入れてはいけない写真</th><th>なぜ困るか</th><th style="width:15rem">演習1での対策</th></tr>
-        <tr><td>学習用とほぼ同じ写真（連写・同じ物・同じ背景）＝<strong>リーク</strong></td><td>モデルが学習で見た写真とほぼ同じ写真で測ることになる。答えを見てからテストを受けるのと同じで、正解率が実力より高く出る</td><td>似ている度合いを計算し、評価用ごとに一番似ている組を上位8組まで目で見て、点検表を書く</td></tr>
-        <tr><td>学習用と同じ部屋・同じ照明で撮った写真</td><td>実際に使う場面（別の日・別の場所・別の明るさ）より簡単な写真で測ることになり、正解率が実力より高く出る</td><td>評価用は別の部屋・別の照明で撮る。別の個体（別の1本のペン）があれば使う</td></tr>
+        <tr><td>学習用とほぼ同じ写真（連写・同じ物・同じ背景）＝<strong>リーク</strong></td><td>モデルが学習で見た写真とほぼ同じ写真で測ることになる。答えを見てからテストを受けるのと同じで、正解率が実力より高く出る</td><td>似ている度合いを計算し、テスト（評価）用ごとに一番似ている組を上位8組まで目で見て、点検表を書く</td></tr>
+        <tr><td>学習用と同じ部屋・同じ照明で撮った写真</td><td>実際に使う場面（別の日・別の場所・別の明るさ）より簡単な写真で測ることになり、正解率が実力より高く出る</td><td>テスト（評価）用は別の部屋・別の照明で撮る。別の個体（別の1本のペン）があれば使う</td></tr>
       </table>
 <svg viewBox="0 0 980 276" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="リークとは" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
 <defs><marker id="ah_leak" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888"/></marker></defs>
@@ -855,38 +857,38 @@ a.sub-item:hover {
 <rect x="50" y="56" width="110" height="110" rx="4" fill="#3a3428" stroke="#444"/><g transform="translate(105,111) rotate(-90)"><rect x="-35.0" y="-3.5" width="62" height="7" rx="2" fill="#4FC3F7"/><path d="M27.0,-3.5 L35.0,0 L27.0,3.5 z" fill="#ddd"/><rect x="-35.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
 <text x="105" y="186" text-anchor="middle" fill="#FFB800" font-size="13">学習用</text>
 <rect x="310" y="56" width="110" height="110" rx="4" fill="#3a3428" stroke="#444"/><g transform="translate(365,111) rotate(-92)"><rect x="-35.0" y="-3.5" width="62" height="7" rx="2" fill="#4FC3F7"/><path d="M27.0,-3.5 L35.0,0 L27.0,3.5 z" fill="#ddd"/><rect x="-35.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
-<text x="365" y="186" text-anchor="middle" fill="#4FC3F7" font-size="13">評価用</text>
+<text x="365" y="186" text-anchor="middle" fill="#4FC3F7" font-size="13">テスト（評価）用</text>
 <line x1="170" y1="111" x2="300" y2="111" stroke="#FF6B6B" stroke-width="2" stroke-dasharray="5 4"/>
 <text x="235" y="100" text-anchor="middle" fill="#bbb" font-size="12">類似度</text>
 <text x="235" y="132" text-anchor="middle" fill="#FF6B6B" font-size="20" font-weight="700">0.95</text>
-<text x="245" y="208" text-anchor="middle" fill="#bbb" font-size="12">評価用が学習用の連写とほぼ同じ</text>
+<text x="245" y="208" text-anchor="middle" fill="#bbb" font-size="12">テスト（評価）用が学習用の連写とほぼ同じ</text>
 <text x="245" y="226" text-anchor="middle" fill="#bbb" font-size="12">→ 覚えた写真で測るので、実力より高く出る</text>
 <rect x="500" y="10" width="470" height="230" rx="10" fill="#161616" stroke="#81C784" stroke-width="2"/>
 <text x="735" y="38" text-anchor="middle" fill="#81C784" font-size="15" font-weight="700">リークなし（よい例）</text>
 <rect x="540" y="56" width="110" height="110" rx="4" fill="#3a3428" stroke="#444"/><g transform="translate(595,111) rotate(-90)"><rect x="-35.0" y="-3.5" width="62" height="7" rx="2" fill="#4FC3F7"/><path d="M27.0,-3.5 L35.0,0 L27.0,3.5 z" fill="#ddd"/><rect x="-35.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
 <text x="595" y="186" text-anchor="middle" fill="#FFB800" font-size="13">学習用</text>
 <rect x="800" y="56" width="110" height="110" rx="4" fill="#1c2633" stroke="#444"/><g transform="translate(855,111) rotate(-84)"><rect x="-32.0" y="-3.5" width="56" height="7" rx="2" fill="#FFAB91"/><path d="M24.0,-3.5 L32.0,0 L24.0,3.5 z" fill="#ddd"/><rect x="-32.0" y="-3.5" width="6" height="7" fill="#fff" opacity="0.5"/></g>
-<text x="855" y="186" text-anchor="middle" fill="#4FC3F7" font-size="13">評価用</text>
+<text x="855" y="186" text-anchor="middle" fill="#4FC3F7" font-size="13">テスト（評価）用</text>
 <line x1="660" y1="111" x2="790" y2="111" stroke="#81C784" stroke-width="2" stroke-dasharray="5 4"/>
 <text x="725" y="100" text-anchor="middle" fill="#bbb" font-size="12">類似度</text>
 <text x="725" y="132" text-anchor="middle" fill="#81C784" font-size="20" font-weight="700">0.55</text>
-<text x="735" y="208" text-anchor="middle" fill="#bbb" font-size="12">評価用は別の部屋・照明・別のペン</text>
+<text x="735" y="208" text-anchor="middle" fill="#bbb" font-size="12">テスト（評価）用は別の部屋・照明・別のペン</text>
 <text x="735" y="226" text-anchor="middle" fill="#bbb" font-size="12">→ 使う場面での実力を測れる</text>
 <text x="490" y="262" text-anchor="middle" fill="#bbb" font-size="12">類似度（−1〜1）：DINOv2 で写真を数値の並び（特徴ベクトル）にし、向きがどれだけそろっているかを測る。数値は例</text>
 </svg>
 
-      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">理由3 の教員の検証（ペン：適当に置く・芯が出ている・机と平行に置く）：学習用は木の机で<strong>木目</strong>と平行に、評価用は灰色の机で<strong>机の端</strong>と平行に置いた。評価用の机には木目がないので、DINOv2 に最後の層だけを学習しても「平行」のクラスは評価用 40 枚中 11 枚しか当たらなかった（全体 58.8%）。評価用を別の机で撮ったから、学習用と評価用の手がかりのずれが見つかった。</p>
-      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">演習1のゴール：自分の評価用が学習用と「別物」になっていることを確かめて、第14回まで使う評価用を決める。撮り直せるのは今日だけ。</p>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">理由3 の教員の検証（ペン：適当に置く・芯が出ている・机と平行に置く）：学習用は木の机で<strong>木目</strong>と平行に、テスト（評価）用は灰色の机で<strong>机の端</strong>と平行に置いた。テスト（評価）用の机には木目がないので、DINOv2 に最後の層だけを学習しても「平行」のクラスはテスト（評価）用 40 枚中 11 枚しか当たらなかった（全体 58.8%）。テスト（評価）用を別の机で撮ったから、学習用とテスト（評価）用の手がかりのずれが見つかった。</p>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">演習1のゴール：自分のテスト（評価）用が学習用と「別物」になっていることを確かめて、第14回まで使うテスト（評価）用を決める。撮り直せるのは今日だけ。</p>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>手順</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:3rem">節</th><th>やること</th></tr>
         <tr><td>(1)</td><td>写真をそろえる（長い辺 256 画素の JPEG に。元の写真は書き換えない）</td></tr>
-        <tr><td>(2)</td><td><strong>自分でコードを1行書く</strong>：学習済みモデル DINOv2 で写真を特徴ベクトルにし、学習用と評価用のすべての組のコサイン類似度を1行で求める</td></tr>
-        <tr><td>(3)</td><td>評価用の写真ごとに一番似ている学習用の写真を選び、似ている順に 8 組を目で見る。同じクラスどうし → リークの疑い。別のクラスどうし → 見分けにくい組</td></tr>
-        <tr><td>(4)</td><td>点検表を書く。問題があれば評価用を撮り直して (1) から（今日のうちなら直してよい）</td></tr>
-        <tr><td>(5)</td><td>評価用を決めて記録する（<code>results/c2_split.csv</code> に写真の一覧と指紋を残す。第9回からは、評価用の写真が1枚でも変わっていると止まる）</td></tr>
+        <tr><td>(2)</td><td><strong>自分でコードを1行書く</strong>：学習済みモデル DINOv2 で写真を特徴ベクトルにし、学習用とテスト（評価）用のすべての組のコサイン類似度を1行で求める</td></tr>
+        <tr><td>(3)</td><td>テスト（評価）用の写真ごとに一番似ている学習用の写真を選び、似ている順に 8 組を目で見る。同じクラスどうし → リークの疑い。別のクラスどうし → 見分けにくい組</td></tr>
+        <tr><td>(4)</td><td>点検表を書く。問題があればテスト（評価）用を撮り直して (1) から（今日のうちなら直してよい）</td></tr>
+        <tr><td>(5)</td><td>テスト（評価）用を決めて記録する（<code>results/c2_split.csv</code> に写真の一覧と指紋を残す。第9回からは、テスト（評価）用の写真が1枚でも変わっていると止まる）</td></tr>
       </table>
 <pre>sim = f_tr @ f_ev.T   <span class="cmt"># (2) で書く1行（長さ 1 の特徴どうしの内積 ＝ コサイン類似度）</span></pre>
 <svg viewBox="0 0 980 345" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="類似度の表の作り方" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
@@ -898,7 +900,7 @@ a.sub-item:hover {
 <text x="70" y="130" text-anchor="middle" fill="#bbb" font-size="12">f_tr</text>
 <text x="70" y="150" text-anchor="middle" fill="#bbb" font-size="12">（120 × 384）</text>
 <rect x="10" y="200" width="120" height="130" rx="10" fill="#161616" stroke="#4FC3F7" stroke-width="2"/>
-<text x="70" y="230" text-anchor="middle" fill="#4FC3F7" font-size="14" font-weight="700">評価用</text>
+<text x="70" y="230" text-anchor="middle" fill="#4FC3F7" font-size="14" font-weight="700">テスト（評価）用</text>
 <text x="70" y="258" text-anchor="middle" fill="#bbb" font-size="12">60 枚</text>
 <text x="70" y="278" text-anchor="middle" fill="#bbb" font-size="12">↓ DINOv2</text>
 <text x="70" y="298" text-anchor="middle" fill="#bbb" font-size="12">f_ev（60 × 384）</text>
@@ -975,7 +977,7 @@ a.sub-item:hover {
 <text x="407.0" y="290.0" text-anchor="middle" fill="#bbb" font-size="11">0.30</text>
 <rect x="430" y="264" width="42" height="42" fill="rgba(79,195,247,0.14)" stroke="#333" stroke-width="1"/>
 <text x="451.0" y="290.0" text-anchor="middle" fill="#bbb" font-size="11">0.28</text>
-<text x="340" y="330" text-anchor="middle" fill="#4FC3F7" font-size="12">← 評価用の写真（列）→</text>
+<text x="340" y="330" text-anchor="middle" fill="#4FC3F7" font-size="12">← テスト（評価）用の写真（列）→</text>
 <text x="196" y="180" text-anchor="middle" fill="#FFB800" font-size="12" transform="rotate(-90 196 180)">← 学習用の写真（行）→</text>
 <line x1="484" y1="180" x2="560" y2="180" stroke="#888" stroke-width="2" marker-end="url(#ah_sim)"/>
 <rect x="566" y="60" width="400" height="240" rx="10" fill="#161616" stroke="#FF6B6B" stroke-width="2"/>
@@ -985,10 +987,10 @@ a.sub-item:hover {
 <text x="586" y="180" text-anchor="start" fill="#bbb" font-size="13">・別のクラスどうし → 見分けにくい組</text>
 <text x="586" y="206" text-anchor="start" fill="#bbb" font-size="13">　（スライド ② のネタになる）</text>
 <text x="586" y="232" text-anchor="start" fill="#bbb" font-size="13">・数値だけで決めない。0.80 は目安</text>
-<text x="586" y="258" text-anchor="start" fill="#bbb" font-size="13">・点検表を書いて評価用を記録する</text>
+<text x="586" y="258" text-anchor="start" fill="#bbb" font-size="13">・点検表を書いてテスト（評価）用を記録する</text>
 </svg>
 
-      <figure style="margin:0.8rem 0"><img src="img/w8_pairs.png" alt="(3) の実行例（教員の確認用データ 犬3種）。上が学習用、下が評価用。自分の写真で作った同じ形の図が、スライド ② の材料になる" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(3) の実行例（教員の確認用データ 犬3種）。上が学習用、下が評価用。自分の写真で作った同じ形の図が、スライド ② の材料になる</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w8_pairs.png" alt="(3) の実行例（教員の確認用データ 犬3種）。上が学習用、下がテスト（評価）用。自分の写真で作った同じ形の図が、スライド ② の材料になる" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(3) の実行例（教員の確認用データ 犬3種）。上が学習用、下がテスト（評価）用。自分の写真で作った同じ形の図が、スライド ② の材料になる</figcaption></figure>
       <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">教員の検証：同じ写真を加工したものの多くは 0.85 以上だが、寄る・傾けると 0.74 まで下がる。別の写真の 99% は 0.69 以下。よく似た別の写真も 0.80 前後になる → 上位 8 組は類似度によらず目で見る。</p>
     </div>
   </div>
@@ -1012,7 +1014,7 @@ a.sub-item:hover {
         <tr><td>①</td><td>クラスごとにラベル文を書く。<strong>英語でも日本語でもよい</strong>（109 言語で学習済み。ただし英語が当たりやすい：教員の検証で英語 94.2%・日本語 75.8%）</td><td>「a photo of a pen placed vertically」「… horizontally」「… diagonally」</td></tr>
         <tr><td>②</td><td>写真1枚と3つの文をモデルに渡し、文ごとの「合っている度合い」を出す</td><td>縦に置いたペンの写真 → 0.16・0.01・0.03</td></tr>
         <tr><td>③</td><td>一番高い文のクラスを答えにする</td><td>0.16 の「縦」が答え（値は小さくてよい）</td></tr>
-        <tr><td>④</td><td>評価用の写真すべてで答え合わせをし、正解率を出す</td><td>60 枚中 54 枚正解 → 90%</td></tr>
+        <tr><td>④</td><td>テスト（評価）用の写真すべてで答え合わせをし、正解率を出す</td><td>60 枚中 54 枚正解 → 90%</td></tr>
       </table>
 <svg viewBox="0 0 980 386" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="ゼロショットのしくみ" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
 <defs><marker id="ah_zeroshot" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888"/></marker></defs>
@@ -1054,17 +1056,17 @@ a.sub-item:hover {
 <text x="490" y="372" text-anchor="middle" fill="#bbb" font-size="12">写真は答えを出すために渡すだけで、モデルは覚えない（学習しない）。値は文ごとに 0〜1（合計は 1 にならない・小さくてよい）。数値は例</text>
 </svg>
 
-      <figure style="margin:0.8rem 0"><img src="img/w8_zs.png" alt="実行例（教員の確認用データ 犬3種）。評価用の写真ごとに3つのラベル文の値を出し、一番高い文のクラスを答えにする" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">実行例（教員の確認用データ 犬3種）。評価用の写真ごとに3つのラベル文の値を出し、一番高い文のクラスを答えにする</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w8_zs.png" alt="実行例（教員の確認用データ 犬3種）。テスト（評価）用の写真ごとに3つのラベル文の値を出し、一番高い文のクラスを答えにする" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">実行例（教員の確認用データ 犬3種）。テスト（評価）用の写真ごとに3つのラベル文の値を出し、一番高い文のクラスを答えにする</figcaption></figure>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
         <li>自分の写真は答えを出すために渡すだけで、<strong>モデルには覚えさせない</strong>（学習しない）。見本を0枚しか見せないので「<strong>ゼロショット</strong>」と呼ぶ</li>
         <li>文で言い表しにくい違い（お気に入りの配置・取っ手の向きなど）は当たりにくい → 第9回から自分の写真で学習する</li>
-        <li>書き方で正解率が変わる → 英語・日本語・説明文の3通りを<strong>学習用</strong>で比べて1つ選ぶ。<strong>評価用</strong>は選んだ1つで1回だけ測る（評価用を見て選ばない）</li>
+        <li>書き方で正解率が変わる → 英語・日本語・説明文の3通りを<strong>学習用</strong>で比べて1つ選ぶ。<strong>テスト（評価）用</strong>は選んだ1つで1回だけ測る（テスト（評価）用を見て選ばない）</li>
         <li>英語は小文字で書く（小文字で学習したモデル。"Beagle" のように大文字を入れると正解率が 33% まで落ちた。ノートブックは自動で小文字にする）</li>
       </ul>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>差の判定 ― ラベル文の差は本物か（ノートブックの (4)・(5)）</h3></div>
-      <p style="font-size:0.85rem">確かめたいこと：英語の文が日本語の文より正解率が高かったとき、<strong>たまたま選んだ写真のせいではないか</strong>。評価用 30 枚（1クラス 10 枚）では、写真を入れ替えるだけで正解率が 10 ポイント動いた（教員の検証）。</p>
+      <p style="font-size:0.85rem">確かめたいこと：英語の文が日本語の文より正解率が高かったとき、<strong>たまたま選んだ写真のせいではないか</strong>。テスト（評価）用 30 枚（1クラス 10 枚）では、写真を入れ替えるだけで正解率が 10 ポイント動いた（教員の検証）。</p>
       <table style="font-size:0.85rem;margin-top:0.4rem">
         <tr><th style="width:3.6rem">手順</th><th>やること</th><th style="width:36%">例（犬3種・学習用 120 枚）</th></tr>
         <tr><td>①</td><td>3通りのラベル文で、学習用の写真1枚ずつの当たり・外れを出す（演習2 の (3) で自分で1行書く）</td><td>120 枚 × 3通りの ○×</td></tr>
@@ -1072,7 +1074,7 @@ a.sub-item:hover {
         <tr><td>③</td><td>学習用 120 枚から、戻しながら 120 枚を選び直す（同じ写真が2回出てもよい）。選び直した写真で、英語と日本語の正解率の差をもう一度計算する。2000 回繰り返す（<strong>ブートストラップ</strong>）</td><td>差が 2000 個できる</td></tr>
         <tr><td>④</td><td>2000 個の差のばらつき（標準偏差 SD）を出す</td><td>SD 3.6</td></tr>
         <tr><td>⑤</td><td>差 ÷ SD で判定する。2 以上は「差がある」、1 未満は「差があるとは言えない」、1〜2 は「どちらとも言えない」（目安は第4回と同じ）</td><td>18.3 ÷ 3.6 ＝ 5.1 → 差がある → 英語を選ぶ</td></tr>
-        <tr><td>⑥</td><td>(5) 評価用でも同じ判定をする：選んだ文の、学習用と評価用の正解率の差</td><td>評価用 93.3% − 学習用 94.2% ＝ −0.8、SD 3.8 → 0.2 → 差があるとは言えない</td></tr>
+        <tr><td>⑥</td><td>(5) テスト（評価）用でも同じ判定をする：選んだ文の、学習用とテスト（評価）用の正解率の差</td><td>テスト（評価）用 93.3% − 学習用 94.2% ＝ −0.8、SD 3.8 → 0.2 → 差があるとは言えない</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
         <li>③〜⑥はノートブックが計算して表に出す（自分で書くコードはない）。<strong>自分でやるのは、表の「差」「SD」「差÷SD」「判定」を読み、考察に数値で書くこと</strong></li>
@@ -1200,8 +1202,8 @@ a.sub-item:hover {
 <text x="490" y="390" text-anchor="middle" fill="#bbb" font-size="12">選び直しても差が安定していれば SD は小さく、差 ÷ SD は大きくなる（数値は例）</text>
 </svg>
 
-      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">教員の検証（犬3種）：学習用で 英語 94.2%・日本語 75.8%・説明文 80.0% → 英語を選び、評価用で 93.3%（基準値）。見分けにくいケーブル画像（ピンの抜け）は3通りとも 50%（全部を同じクラスと答えた）。</p>
-      <p style="font-size:0.82rem;color:#999;margin-top:0.3rem">教員の検証（ブレッドボードの向き 横・斜め・縦）：学習用で 英語 40.0%・日本語 33.3%・説明文 33.3%、評価用 43.3%（ほぼ全部を「横」と答えた）。向きのクラスでは、ゼロショットはあてずっぽう（33%）に近いのがふつうで、あてずっぽうに近い正解率が基準値になる。同じ写真で DINOv2 の特徴に最後の層だけを学習すると、評価用 90.0% まで上がった（第9回の内容）。</p>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">教員の検証（犬3種）：学習用で 英語 94.2%・日本語 75.8%・説明文 80.0% → 英語を選び、テスト（評価）用で 93.3%（基準値）。見分けにくいケーブル画像（ピンの抜け）は3通りとも 50%（全部を同じクラスと答えた）。</p>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.3rem">教員の検証（ブレッドボードの向き 横・斜め・縦）：学習用で 英語 40.0%・日本語 33.3%・説明文 33.3%、テスト（評価）用 43.3%（ほぼ全部を「横」と答えた）。向きのクラスでは、ゼロショットはあてずっぽう（33%）に近いのがふつうで、あてずっぽうに近い正解率が基準値になる。同じ写真で DINOv2 の特徴に最後の層だけを学習すると、テスト（評価）用 90.0% まで上がった（第9回の内容）。</p>
     </div>
   </div>
 </section>
@@ -1213,7 +1215,7 @@ a.sub-item:hover {
       <div class="section-num" style="background:#FFB800">ス</div>
       <h2>スライド ― 問い・結果・判断の3枚（20分）＋ 質疑応答の1枚（発表後10分）</h2>
     </div>
-    <p style="font-size:0.95rem;margin:-0.5rem 0 1rem"><strong>発表すること</strong>：既存の学習済みモデル（SigLIP2）に自分の写真とクラスの文を渡すだけで、自分の3クラスを何%見分けられたか（基準値）。評価用が学習用と別物であることを点検した結果とあわせて、自分の数値で3分で伝える。</p>
+    <p style="font-size:0.95rem;margin:-0.5rem 0 1rem"><strong>発表すること</strong>：既存の学習済みモデル（SigLIP2）に自分の写真とクラスの文を渡すだけで、自分の3クラスを何%見分けられたか（基準値）。テスト（評価）用が学習用と別物であることを点検した結果とあわせて、自分の数値で3分で伝える。</p>
     <div class="card standard">
 <svg viewBox="0 0 980 226" style="width:100%;height:auto;display:block;margin:0.6rem 0" role="img" aria-label="スライド4枚" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
 <defs><marker id="ah_slides" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888"/></marker></defs>
@@ -1253,9 +1255,9 @@ a.sub-item:hover {
       <div class="card-header" style="margin-top:1rem"><h3>4枚の作り方</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの（どこで作られるか）</th><th>書くこと（例：ペンの置き方 縦・横・斜め）</th></tr>
-        <tr><td><strong>① 問い</strong></td><td><code>c2_d8_fig_photos.png</code>（演習1 の (1) で保存。クラスごとの写真の例）</td><td>・タイトル：「ペンの置き方（縦・横・斜め）を、文だけで見分けられるか」<br>・3クラスの名前と、何で見分けるか<br>・学習用と評価用の枚数（演習1 の (1) の表）と、それぞれを撮った場所</td></tr>
+        <tr><td><strong>① 問い</strong></td><td><code>c2_d8_fig_photos.png</code>（演習1 の (1) で保存。クラスごとの写真の例）</td><td>・タイトル：「ペンの置き方（縦・横・斜め）を、文だけで見分けられるか」<br>・3クラスの名前と、何で見分けるか<br>・学習用とテスト（評価）用の枚数（演習1 の (1) の表）と、それぞれを撮った場所</td></tr>
         <tr><td><strong>② 結果</strong></td><td><code>c2_d8_fig_pairs.png</code>（演習1 の (3)。似ている8組）<br><code>c2_d8_tables.txt</code> の表（演習2 の (8) で保存。ラベル文ごとの正解率と判定）</td><td>・点検の結論（演習1 の (4) の点検表。例「同じクラスの似た組はあったが、机が違うのでリークではない」）<br>・ラベル文3通りの学習用の正解率と、差 ÷ SD・判定（例「英語 94.2%・日本語 75.8%、差 ÷ SD 5.1 で差がある」）</td></tr>
-        <tr><td><strong>③ 判断</strong></td><td>（あれば）<code>c2_d8_fig_wrong.png</code>（演習2 の (6)。評価用で外れた写真）</td><td>演習2 の (8) の「判断」に書いた内容を、箇条書きにする<br>・選んだラベル文と<strong>基準値</strong>（評価用の正解率）<br>・目標の正解率・一番困る間違い（どのクラスをどれと間違えると困るか）<br>・第9回で試したいこと</td></tr>
+        <tr><td><strong>③ 判断</strong></td><td>（あれば）<code>c2_d8_fig_wrong.png</code>（演習2 の (6)。テスト（評価）用で外れた写真）</td><td>演習2 の (8) の「判断」に書いた内容を、箇条書きにする<br>・選んだラベル文と<strong>基準値</strong>（テスト（評価）用の正解率）<br>・目標の正解率・一番困る間違い（どのクラスをどれと間違えると困るか）<br>・第9回で試したいこと</td></tr>
         <tr><td><strong>④ 質疑応答</strong><br><span style="color:#999;font-size:0.78rem">発表の後に作る</span></td><td>なし（文だけ）</td><td>(a) もらった質問をすべて：質問者・質問・質疑での答え（答えられなかったなら「答えられなかった」）<br>(b) 1つを選び、<strong>自分の表の数値</strong>で答え直す（質疑で答えられなかった・答えが不十分だった質問を選ぶ）<br>(c) 質問を受けて、スライドの何を直すか・第9回で何を確かめるか</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
@@ -1296,10 +1298,11 @@ a.sub-item:hover {
 <text x="610" y="82" text-anchor="middle" fill="#111" font-size="13" font-weight="700">発表 3 分（スライド3枚）</text>
 <rect x="760" y="56" width="200" height="40" fill="#81D4FA"/>
 <text x="860" y="82" text-anchor="middle" fill="#111" font-size="13" font-weight="700">質疑 2 分</text>
-<rect x="460" y="116" width="500" height="114" rx="10" fill="#0a1a2e" stroke="#81D4FA" stroke-width="2"/>
+<rect x="460" y="116" width="500" height="132" rx="10" fill="#0a1a2e" stroke="#81D4FA" stroke-width="2"/>
 <text x="480" y="144" text-anchor="start" fill="#81D4FA" font-size="13" font-weight="700">質疑のしかた</text>
-<text x="480" y="172" text-anchor="start" fill="#bbb" font-size="12.5">・聞き手：相手の数値を問う質問を 1 つずつ（例：「93.3% の評価用は何枚？」）</text>
-<text x="480" y="198" text-anchor="start" fill="#bbb" font-size="12.5">・発表者：自分の数値で答え、もらった質問をスライド ④ にメモする</text>
+<text x="480" y="172" text-anchor="start" fill="#bbb" font-size="12.5">・聞き手：相手の数値を問う質問を 1 つずつ</text>
+<text x="480" y="198" text-anchor="start" fill="#bbb" font-size="12.5">　（例：「93.3% のテスト（評価）用は何枚？」）</text>
+<text x="480" y="224" text-anchor="start" fill="#bbb" font-size="12.5">・発表者：自分の数値で答え、もらった質問をスライド ④ にメモする</text>
 </svg>
 
       <table style="font-size:0.85rem">
