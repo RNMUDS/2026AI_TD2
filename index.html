@@ -581,7 +581,7 @@ a.sub-item:hover {
       <table style="font-size:0.85rem">
         <tr><th style="width:4rem">段階</th><th style="width:3rem">回</th><th style="width:10rem">テーマ</th><th>やること</th><th style="width:5rem">資料</th></tr>
         <tr><td>決める</td><td>8</td><td>ゼロショット（11/24・オンライン）</td><td>自分の写真で学習せず、文だけで分類する（SigLIP2）。ゼロショットの正解率が基準値／テスト（評価）用を決める（似ている上位8組を目で見て点検）</td><td><a href="aitd2_week_8.html" style="color:#4FC3F7">授業ページ</a></td></tr>
-        <tr><td rowspan="4">選ぶ</td><td>9</td><td>転移学習（12/1）</td><td>ResNet18（CNN）・ViT-B・DINOv2（Transformer）を凍結し、最後の層だけを学習。検証用で選び、テスト（評価）用は1回。kNN で学習の効果とリークを確かめる</td><td><a href="aitd2_week_9.html" style="color:#4FC3F7">授業ページ</a></td></tr>
+        <tr><td rowspan="4">選ぶ</td><td>9</td><td>転移学習（12/1）</td><td>ResNet18（CNN）・ViT-B・DINOv2（Transformer）を凍結し、最後の層だけを学習。モデルは検証用の正解率で選び、テスト（評価）用で測るのは選んだモデルだけ。kNN で学習の効果とリークを確かめる</td><td><a href="aitd2_week_9.html" style="color:#4FC3F7">授業ページ</a></td></tr>
         <tr><td>10</td><td>注意機構</td><td>attention を自分で書いて確かめる・注意マップ／背景をぼかすテスト</td><td><span style="color:#666">準備中</span></td></tr>
         <tr><td>11</td><td>LoRA</td><td>凍結・LoRA・最後の2層の微調整を比べる／rank 4 と 16。中間発表</td><td><span style="color:#666">準備中</span></td></tr>
         <tr><td>12</td><td>ハイパーパラメータの比較</td><td>教科書第11章の MLflow で、最適化手法・バッチサイズ・学習率から比べる設定を自分で決めて回し、画面で比べる（Optuna はオプション課題）</td><td><span style="color:#666">準備中</span></td></tr>

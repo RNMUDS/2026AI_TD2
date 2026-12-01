@@ -691,7 +691,7 @@ a.sub-item:hover {
 <pre>head = nn.Linear(dim, len(classes))   <span class="cmt"># (3) で書く1行：特徴の数 → クラスの数（第5回の ⑦）</span></pre>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>検証用で選び、テスト（評価）用は選んだ1つだけ</h3></div>
+      <div class="card-header"><h3>モデルは検証用の正解率で選ぶ → テスト（評価）用で測るのは、選んだモデル1つだけ</h3></div>
       <button class="replay" data-replay="w9-val">▶ もう一度</button>
       <svg id="w9-val" class="anim" viewBox="0 0 900 260" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけをテスト（評価）用で測る"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
@@ -1148,7 +1148,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     cap.textContent = '③ 赤い矢（直し）は最後の層で止まる ＝ 凍結';
   });
 
-  // ---------------- 3. 検証用で選び，テスト（評価）用は 1 回だけ
+  // ---------------- 3. 検証用で選び，テスト（評価）用で測るのは選んだモデルだけ
   var VAL = {'ResNet18': [86.7, 90.0, 86.7, 90.0, 80.0], 'ViT-B': [100, 96.7, 96.7, 96.7, 93.3], 'DINOv2': [90.0, 96.7, 90.0, 86.7, 86.7]};
   setup('w9-val', async function (svg, alive) {
     txt('学習用（1 クラス 8 枚の例）', {x: 150, y: 26, fill: C.sub}, svg);
