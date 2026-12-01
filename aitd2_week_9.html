@@ -842,17 +842,25 @@ a.sub-item:hover {
       <button class="replay" data-replay="w9-boot">▶ もう一度</button>
       <svg id="w9-boot" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードを1つとテスト（評価）用の写真を選び直して正解率を出すことを繰り返し、ばらつき（SD）を求める"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
-        <li><strong>SD（標準偏差）</strong>＝正解率の「ぶれ」の大きさ（単位：ポイント）。テスト（評価）用の写真やシードが別のものだったら、正解率はふつう何ポイントくらい上下するか。例：70% で SD 3 なら、測り直すと 3 回に 2 回くらいは 67〜73% の範囲に出る</li>
-        <li><strong>差 ÷ SD</strong>＝基準値との差が、「差のぶれ（SD）」の何倍か。差のぶれは、今日の正解率のぶれと第8回の基準値のぶれを合わせたもの。差がぶれより十分大きければ、写真やシードの選び方による偶然だけでは説明しにくい（下がったときも差の大きさで見る）</li>
-        <li>判定と例（差の SD がどれも 2 ポイントのとき）
+        <li><strong>SD とは</strong>
           <ul style="margin:0.3rem 0 0 1.2rem;list-style:none;padding-left:0">
-            <li>差 6 ポイント → 6 ÷ 2 ＝ <strong>3</strong>（2 以上）→ <strong>差がある</strong>：ぶれの 3 倍。偶然だけでは説明しにくい</li>
-            <li>差 3 ポイント → 3 ÷ 2 ＝ <strong>1.5</strong>（1〜2）→ <strong>どちらとも言えない</strong>：いまの枚数では決めきれない</li>
-            <li>差 1 ポイント → 1 ÷ 2 ＝ <strong>0.5</strong>（1 未満）→ <strong>差があるとは言えない</strong>：ぶれの範囲に収まる</li>
+            <li>正解率は、テストに使う写真がたまたま易しいか難しいかで上下する</li>
+            <li>その上下の大きさの目安が SD（標準偏差）。単位はポイント</li>
+            <li>例：70%、SD 3 → 測り直すと、3 回に 2 回くらいは 67〜73% に入る</li>
           </ul>
         </li>
-        <li>第8回：写真のぶれだけ（学習しないのでシードなし）。今日から：写真＋シード</li>
-        <li>第8回の写真ごとの当たり外れは残していないので、2 つのぶれを足し合わせる（SD は大きめ＝判定は控えめ）</li>
+        <li><strong>差 ÷ SD とは</strong>
+          <ul style="margin:0.3rem 0 0 1.2rem;list-style:none;padding-left:0">
+            <li>「基準値より 6 ポイント上がった」と言っても、それが偶然の上下の範囲なら意味がない</li>
+            <li>そこで、差がぶれの何倍かを計算する。それが差 ÷ SD</li>
+            <li><strong>2 倍以上</strong> → 偶然では説明しにくい → <strong>「差がある」</strong></li>
+            <li><strong>1〜2 倍</strong> → 偶然かもしれない → <strong>「どちらとも言えない」</strong></li>
+            <li><strong>1 倍未満</strong> → ぶれの範囲内 → <strong>「差があるとは言えない」</strong></li>
+            <li>下がった場合も、差の大きさで同じように判定する</li>
+          </ul>
+        </li>
+        <li><strong>第8回と今日の違い</strong>：第8回は学習しないので、ぶれの原因は「どの写真でテストしたか」だけ。今日は学習の始め方（シード）でも結果が少し変わるので、写真とシードの両方のぶれを入れる</li>
+        <li>今日の正解率と第8回の基準値はどちらもぶれるので、差の SD は 2 つのぶれを合わせて出す。第8回は写真 1 枚ごとの当たり外れを残していないため、ぶれは大きめに見積もる → 「差がある」の判定は少し厳しめ（言い過ぎにはならない）</li>
       </ul>
       <figure style="margin:0.8rem 0"><img src="img/w9_val.png" alt="(3) の実行例（犬3種）" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(3) の実行例（教員の確認用データ 犬3種）。棒＝5シードの平均、点＝1シード、赤い線＝第8回のラベル文を学習用の写真で測った値（検証用も学習用の一部なので、同じ部屋の写真どうしで比べる）。犬種は ImageNet に入っているので高く出る</figcaption></figure>
     </div>
