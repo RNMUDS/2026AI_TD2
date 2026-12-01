@@ -477,6 +477,7 @@ a.sub-item:hover {
   <a href="#sec-flow">本日の流れ</a>
   <a href="#sec-prep">0. 準備</a>
   <a href="#sec-review">第8回の結果</a>
+  <a href="#sec-redo" class="nav-assignment">冒頭 データセットを完成させる</a>
   <a href="#sec-vit">CNN と Transformer</a>
   <a href="#sec-ex1" class="nav-assignment">演習1 3モデルを比べる</a>
   <a href="#sec-ex2" class="nav-assignment">演習2 kNN</a>
@@ -542,12 +543,13 @@ a.sub-item:hover {
       <table style="font-size:0.82rem">
         <tr><th style="width:6rem">時間</th><th>内容</th></tr>
         <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a>・<a href="#sec-review" style="color:#4FC3F7">第8回の結果</a></td></tr>
-        <tr><td>10–20</td><td><a href="#sec-vit" style="color:#4FC3F7">CNN と Transformer</a></td></tr>
-        <tr><td>20–65</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけテスト（評価）用で測る</td></tr>
-        <tr><td>65–90</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> kNN → 考察</td></tr>
-        <tr><td>90–110</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
-        <tr><td>110–140</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（1人 3分＋質疑 2分）</td></tr>
-        <tr><td>140–150</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド④</strong></a> → 提出</td></tr>
+        <tr><td>10–35</td><td><a href="#sec-redo" style="color:#4FC3F7"><strong>冒頭 データセットを完成させる</strong></a>（基準値 80% 以上の人を、グループ全員で手伝う）</td></tr>
+        <tr><td>35–45</td><td><a href="#sec-vit" style="color:#4FC3F7">CNN と Transformer</a></td></tr>
+        <tr><td>45–85</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけテスト（評価）用で測る</td></tr>
+        <tr><td>85–105</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> kNN → 考察</td></tr>
+        <tr><td>105–120</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
+        <tr><td>120–145</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（1人 3分＋質疑 2分）</td></tr>
+        <tr><td>145–150</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド④</strong></a> → 提出</td></tr>
       </table>
     </div>
   </div>
@@ -645,8 +647,43 @@ a.sub-item:hover {
 </svg>
       <ul class="point-list" style="font-size:0.85rem">
         <li>4人に1人は、あてずっぽう（33%）と同じくらい。<strong>今日、学習して超える</strong></li>
-        <li>80% 以上の人は上がる余地が少ない → 外れた写真に注目する</li>
+        <li>80% 以上の人は上がる余地が少ない → <a href="#sec-redo" style="color:#4FC3F7"><strong>今日の冒頭で、クラスを決め直してデータセットを完成させる</strong></a></li>
         <li>学習用とテスト（評価）用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 の kNN で確かめる</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REDO ============ -->
+<section id="sec-redo">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FF6B6B">冒</div>
+      <h2>冒頭 データセットを完成させる ― グループで協力（25分）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>対象：第8回の基準値（ゼロショット）が 80% 以上の人</h3></div>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li>基準値は第8回 演習2 の (5) の表、または第8回のスライド ③ の数値で確かめる</li>
+        <li>基準値が高いのは失敗ではない。<strong>文だけで当たるほど易しいクラス</strong>だったということ。このままだと第14回まで「学習しても上がる余地がない」ので、今日ここで<strong>課題を難しくして</strong>完成させる</li>
+        <li><strong>対象でない人も全員参加</strong>：同じグループに対象の人がいたら、撮影と点検を手伝う。いなければ「CNN と Transformer」を先に読む</li>
+        <li>第8回をまだ実行していない人は、この時間に第8回の演習1・2 を進める</li>
+      </ul>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>手順（25分で完成させる）</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">手順</th><th>対象の人</th><th style="width:30%">グループのメンバー</th></tr>
+        <tr><td>① クラスを決める<br>（5分）</td><td><strong>同じ物 1 つ</strong>の「向き・状態・置き方」の 3 通りにする（例：ペンの置き方 縦・横・斜め／はさみ 閉じる・半分・開く／マグカップの取っ手 右・左・正面）。違う物 3 つ（ペン・はさみ・カップ）は文だけで当たるので使わない</td><td>「ラベル文だけで区別できそうか」を言う。新しい基準値を<strong>予想して</strong>メモする</td></tr>
+        <tr><td>② 撮る<br>（10分）</td><td>自分のスマホで撮る。学習用＝この教室で <strong>1クラス 20 枚以上</strong>。テスト（評価）用＝廊下や別の部屋（<strong>別の照明・別の背景</strong>）で <strong>1クラス 10 枚以上</strong></td><td>物を持つ・並べる・別の個体（別のペンなど）を貸す・別の部屋を探す</td></tr>
+        <tr><td>③ 第8回を実行し直す<br>（10分）</td><td>下のコマンドで古い写真をよけてから、新しい写真を入れる → 第8回 演習1 を (1) から。(5) は <code>fix_split(root, force=True)</code> に書き換えて実行 → 第8回 演習2 を (1)〜(7)。ラベル文は新しいクラスに合わせて書き直す</td><td>演習1 の (3) の「似ている上位 8 組」を一緒に見て、同じ写真・同じ背景の組がないか点検する</td></tr>
+        <tr><td>④ 完成の条件</td><td colspan="2"><strong>新しい基準値が 80% 未満</strong>、かつメンバーが (3) の 8 組を見て OK を出したら完成。まだ 80% 以上なら、何が文だけで分かってしまうのかをグループで話し、クラスを変えてもう一度（演習1 を始める前までに）</td></tr>
+      </table>
+<pre><span class="fn">mv</span> ~/AI_TD/assets/c2photos ~/AI_TD/assets/c2photos_old   <span class="cmt"># 古い写真は消さずによける</span>
+<span class="fn">mkdir</span> -p ~/AI_TD/assets/c2photos/{train,eval}/{vertical,horizontal,diagonal}   <span class="cmt"># クラス名は自分のものに変える（半角英数字）</span></pre>
+      <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
+        <li>第8回で決めた「テスト（評価）用は第14回まで変えない」の、<strong>ただ一度の例外</strong>。作り直すのは今日だけ。今日の演習1・2 は新しいデータで行う</li>
+        <li>第8回の提出物はそのまま。今日のスライド ① に「前のクラスと基準値 → 新しいクラスと基準値」を書く</li>
       </ul>
     </div>
   </div>
@@ -682,7 +719,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">1</div>
-      <h2>演習1 3モデルを比べる ― <code>ex1.ipynb</code>（45分）</h2>
+      <h2>演習1 3モデルを比べる ― <code>ex1.ipynb</code>（40分）</h2>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>凍結：本体は借りるだけ、学習は最後の層だけ</h3></div>
@@ -730,7 +767,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">2</div>
-      <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（25分）</h2>
+      <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（20分）</h2>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>kNN の基本（はじめての人へ）</h3></div>
@@ -774,13 +811,13 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">ス</div>
-      <h2>スライド ― ①〜③（20分）＋ ④質疑応答（発表後）</h2>
+      <h2>スライド ― ①〜③（15分）＋ ④質疑応答（発表後）</h2>
     </div>
     <div class="card standard">
       <p style="font-size:0.85rem">第8回の Google スライド（AI_TD2_学籍番号_氏名）の<strong>後ろに4枚を足す</strong>。</p>
       <table style="font-size:0.85rem">
         <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
-        <tr><td><strong>① 問い</strong></td><td>（第8回の写真の図を再利用してよい）</td><td>・「学習すると基準値（○○%）を超えるか。CNN と Transformer のどちらが合うか」<br>・予測</td></tr>
+        <tr><td><strong>① 問い</strong></td><td>（第8回の写真の図を再利用してよい）</td><td>・「学習すると基準値（○○%）を超えるか。CNN と Transformer のどちらが合うか」<br>・予測<br>・<strong>データセットを作り直した人</strong>：前のクラスと基準値 → 新しいクラスと基準値、クラスを変えた理由</td></tr>
         <tr><td><strong>② 結果</strong></td><td><code>c2_d9_fig_val.png</code>（演習1 の (3)）<br><code>c2_d9_tables.txt</code> の演習1 の表</td><td>・検証用の3モデルの平均と、選んだモデル<br>・テスト（評価）用の正解率と、基準値との差÷SD・判定</td></tr>
         <tr><td><strong>③ 判断</strong></td><td><code>c2_d9_fig_knn.png</code>（演習2 の (4)）<br><code>c2_d9_tables.txt</code> の演習2 の表</td><td>・最後の層と kNN の比較から言えること<br>・リークの心配は／まだ外れる写真<br>・第10回に使うモデル</td></tr>
         <tr><td><strong>④ 質疑応答</strong></td><td>なし</td><td>もらった質問と答え・1つを自分の数値で答え直す・変えること</td></tr>
@@ -798,7 +835,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">発</div>
-      <h2>グループ内プレゼン ― 教室（30分）</h2>
+      <h2>グループ内プレゼン ― 教室（25分）</h2>
     </div>
     <div class="card standard">
       <table style="font-size:0.85rem">
