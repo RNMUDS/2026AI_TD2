@@ -733,9 +733,13 @@ a.sub-item:hover {
       <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（25分）</h2>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>kNN：一番似ている学習用の写真の答えをまねる（学習しない）</h3></div>
+      <div class="card-header"><h3>kNN：テスト（評価）用の写真に一番似ている学習用の写真を探し、そのクラスを答えにする</h3></div>
       <button class="replay" data-replay="w9-knn">▶ もう一度</button>
       <svg id="w9-knn" class="anim" viewBox="0 0 900 330" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の点から一番近い学習用の点を探し、その色を答えにする。ほぼ同じ写真があると当たって当然になる"></svg>
+<ul class="point-list" style="font-size:0.85rem;margin:0.4rem 0">
+        <li>例（第8回のペンの例）：一番似ている学習用の写真が「横」のクラスなら、答えも「横」</li>
+        <li><strong>何も学習しない</strong>（最後の層も作らない）。特徴どうしの似ている度合い（第8回のコサイン類似度）を比べるだけ</li>
+      </ul>
 <pre>nearest = sim.argmax(0)   <span class="cmt"># (2) で書く1行：テスト（評価）用ごとに、一番似ている学習用の番号</span></pre>
       <table style="font-size:0.85rem;margin-top:0.5rem">
         <tr><th style="width:12rem">結果</th><th>読み方</th></tr>
@@ -1232,7 +1236,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       await sleep(400);
       qd.setAttribute('fill', CLS[best.k]);
       var ok = best.k === Q.k;
-      var line = (q + 1) + '. 一番近い学習用の色をまねる → ' + (ok ? '正解 ✓' : '外れ ✗（本当は' + ['青', '黄', '緑'][Q.k] + '）');
+      var line = (q + 1) + '. 一番近い点と同じ色と答える → ' + (ok ? '正解 ✓' : '外れ ✗（本当は' + ['青', '黄', '緑'][Q.k] + '）');
       txt(line, {x: 540, y: 86 + q * 56, 'text-anchor': 'start', fill: ok ? C.green : C.red, 'font-size': 13}, svg);
       if (Q.note === 'leak') {
         el('circle', {cx: Q.x, cy: Q.y, r: 18, fill: 'none', stroke: C.red, 'stroke-width': 3}, svg);
