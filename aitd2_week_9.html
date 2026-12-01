@@ -480,7 +480,7 @@ a.sub-item:hover {
   <a href="#sec-redo" class="nav-assignment">冒頭 データセットを完成させる</a>
   <a href="#sec-vit">CNN と Transformer</a>
   <a href="#sec-ex1" class="nav-assignment">演習1 3モデルを比べる</a>
-  <a href="#sec-ex2" class="nav-assignment">演習2 kNN</a>
+  <a href="#sec-ex2" class="nav-assignment">演習2 上がった分の内訳</a>
   <a href="#sec-slides" class="nav-assignment">スライド</a>
   <a href="#sec-present" class="nav-assignment">グループ内プレゼン</a>
   <a href="#sec-submit" class="nav-exam">提出</a>
@@ -511,7 +511,7 @@ a.sub-item:hover {
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
         <tr><td><strong>演習1</strong></td><td>3モデルで最後の層を学習（1行書く）→ 検証用で1つ選ぶ → 選んだ1つだけテスト（評価）用で測る</td><td>基準値から何ポイント上がったか</td></tr>
-        <tr><td><strong>演習2</strong></td><td>kNN を書く（1行）→ 最後の層と比べる → 一番似ている写真を見る</td><td>学習の効果はあったか・リークはないか</td></tr>
+        <tr><td><strong>演習2</strong></td><td>kNN を書く（1行）→ ゼロショット・kNN・最後の層を並べる → 一番似ている写真を見る</td><td>上がった分は「写真を見せた効果」か「学習した効果」か</td></tr>
         <tr><td><strong>プレゼン</strong></td><td>スライド3枚 → グループ内で3分ずつ → 質疑応答を④に</td><td>自分の数値で判断を説明できるか</td></tr>
       </table>
     </div>
@@ -546,7 +546,7 @@ a.sub-item:hover {
         <tr><td>10–35</td><td><a href="#sec-redo" style="color:#4FC3F7"><strong>冒頭 データセットを完成させる</strong></a>（基準値 80% 以上の人を、グループ全員で手伝う）</td></tr>
         <tr><td>35–45</td><td><a href="#sec-vit" style="color:#4FC3F7">CNN と Transformer</a></td></tr>
         <tr><td>45–85</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけテスト（評価）用で測る</td></tr>
-        <tr><td>85–105</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> kNN → 考察</td></tr>
+        <tr><td>85–105</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 上がった分の内訳（kNN）→ 考察</td></tr>
         <tr><td>105–120</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
         <tr><td>120–145</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（1人 3分＋質疑 2分）</td></tr>
         <tr><td>145–150</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド④</strong></a> → 提出</td></tr>
@@ -648,7 +648,7 @@ a.sub-item:hover {
       <ul class="point-list" style="font-size:0.85rem">
         <li>4人に1人は、あてずっぽう（33%）と同じくらい。<strong>今日、学習して超える</strong></li>
         <li>80% 以上の人は上がる余地が少ない → <a href="#sec-redo" style="color:#4FC3F7"><strong>今日の冒頭で、クラスを決め直してデータセットを完成させる</strong></a></li>
-        <li>学習用とテスト（評価）用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 の kNN で確かめる</li>
+        <li>学習用とテスト（評価）用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 で一番似ている組をもう一度見る</li>
       </ul>
     </div>
   </div>
@@ -864,7 +864,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">2</div>
-      <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（20分）</h2>
+      <h2>演習2 上がった分の内訳を調べる ― 写真を見せた効果と、学習した効果 ― <code>ex2.ipynb</code>（20分）</h2>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>kNN の基本（はじめての人へ）</h3></div>
@@ -876,7 +876,8 @@ a.sub-item:hover {
         <tr><td>「似ている」とは</td><td>演習1 で選んだモデルが出した特徴（数の並び）どうしのコサイン類似度。1 に近いほど似ている（第8回 演習1 と同じ計算）</td></tr>
         <tr><td>学習</td><td><strong>しない</strong>。学習用の写真の特徴を覚えておいて、比べるだけ。演習1 は最後の層を学習した（ここが違う）</td></tr>
         <tr><td>たとえ</td><td>知らない鳥を見たとき、図鑑で一番よく似た写真を探して「この鳥だ」と答えるのと同じ</td></tr>
-        <tr><td>今日使う理由</td><td>① 演習1（最後の層を学習）と比べて、学習した効果があったかを見る<br>② そっくりの写真が学習用にあると kNN は当たってしまう → リーク（似すぎた写真）を見つける手がかりになる</td></tr>
+        <tr><td>今日使う理由</td><td>① 「自分の写真は使うが、学習はしない」方法として、ゼロショット（写真を使わない）と最後の層（写真を使って学習する）の<strong>間に置く</strong> → 上がった分を 2 つに分けられる（下の表）<br>② ついでにリークの再点検。第8回と同じ見方を、今日のモデルの特徴でもう一度</td></tr>
+        <tr><td>強さ</td><td>k＝1 の kNN は、たまたま似ていた 1 枚に引きずられる単純な方法。最後の層と同じか、それより低いのがふつう</td></tr>
       </table>
     </div>
     <div class="card standard">
@@ -889,13 +890,24 @@ a.sub-item:hover {
       </ul>
 <pre>nearest = sim.argmax(0)   <span class="cmt"># (2) で書く1行：テスト（評価）用ごとに、一番似ている学習用の番号</span></pre>
       <table style="font-size:0.85rem;margin-top:0.5rem">
-        <tr><th style="width:12rem">結果</th><th>読み方</th></tr>
-        <tr><td>最後の層 ＞ kNN</td><td>学習した効果がある</td></tr>
-        <tr><td>最後の層 ≒ kNN</td><td>学習しなくても、借りた特徴だけで分けられている</td></tr>
-        <tr><td>kNN ＞ 最後の層</td><td>似すぎた写真で当たっていないか、図で確かめる（クラスの中に見た目の違うグループがあるときにも起きる）</td></tr>
+        <tr><th style="width:12rem">方法</th><th>自分の写真</th><th>学習</th></tr>
+        <tr><td>ゼロショット（第8回）</td><td>使わない（文だけ）</td><td>しない</td></tr>
+        <tr><td>kNN（演習2）</td><td>使う（似ている写真を探すだけ）</td><td>しない</td></tr>
+        <tr><td>最後の層（演習1）</td><td>使う</td><td>する</td></tr>
+      </table>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:12rem">比べる組</th><th>差が表すもの</th></tr>
+        <tr><td>kNN − ゼロショット</td><td><strong>写真を見せた効果</strong>（学習なしで、自分の写真を使っただけで上がった分）</td></tr>
+        <tr><td>最後の層 − kNN</td><td><strong>学習した効果</strong>（同じ写真・同じ特徴で、重みを学習して上乗せできた分）</td></tr>
+      </table>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:12rem">結果の例</th><th>読み方</th></tr>
+        <tr><td>50% → kNN 80% → 最後の層 82%</td><td>上がった分のほとんどは<strong>写真を見せた効果</strong>。学習の上乗せは小さい（差÷SD で判定する）</td></tr>
+        <tr><td>50% → kNN 55% → 最後の層 80%</td><td>上がった分のほとんどは<strong>学習した効果</strong></td></tr>
+        <tr><td>kNN ＞ 最後の層</td><td>ふつうは起きにくい。似すぎた写真で当たっていないか、図で確かめる（クラスの中に見た目の違うグループがあるときにも起きる）</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
-        <li>どの結果でも、一番似ている組を目で見る（最後の層 ＞ kNN でも、リークがないとは言えない）</li>
+        <li>どの結果でも、一番似ている組を目で見る（第8回と同じ点検を、今日のモデルの特徴で。最後の層 ＞ kNN でも、リークがないとは言えない）</li>
         <li>類似度は演習1 で選んだモデルの特徴で計算する。第8回（DINOv2）の 0.80 の目安とは比べられない</li>
       </ul>
       <figure style="margin:0.8rem 0"><img src="img/w9_knn.png" alt="(4) の実行例" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例。上＝テスト（評価）用、下＝一番似ている学習用（赤字＝kNN が外した写真）</figcaption></figure>
@@ -916,7 +928,7 @@ a.sub-item:hover {
         <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
         <tr><td><strong>① 問い</strong></td><td>（第8回の写真の図を再利用してよい）</td><td>・「学習すると基準値（○○%）を超えるか。CNN と Transformer のどちらが合うか」<br>・予測<br>・<strong>データセットを作り直した人</strong>：前のクラスと基準値 → 新しいクラスと基準値、クラスを変えた理由</td></tr>
         <tr><td><strong>② 結果</strong></td><td><code>c2_d9_fig_val.png</code>（演習1 の (3)）<br><code>c2_d9_tables.txt</code> の演習1 の表</td><td>・検証用の3モデルの平均と、選んだモデル<br>・テスト（評価）用の正解率と、基準値との差÷SD・判定</td></tr>
-        <tr><td><strong>③ 判断</strong></td><td><code>c2_d9_fig_knn.png</code>（演習2 の (4)）<br><code>c2_d9_tables.txt</code> の演習2 の表</td><td>・最後の層と kNN の比較から言えること<br>・リークの心配は／まだ外れる写真<br>・第10回に使うモデル</td></tr>
+        <tr><td><strong>③ 判断</strong></td><td><code>c2_d9_fig_knn.png</code>（演習2 の (4)）<br><code>c2_d9_tables.txt</code> の演習2 の表</td><td>・上がった分の内訳：写真を見せた効果（kNN − ゼロショット）と学習した効果（最後の層 − kNN）、どちらが大きいか<br>・リークの心配は／まだ外れる写真<br>・第10回に使うモデル</td></tr>
         <tr><td><strong>④ 質疑応答</strong></td><td>なし</td><td>もらった質問と答え・1つを自分の数値で答え直す・変えること</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
