@@ -733,6 +733,19 @@ a.sub-item:hover {
       <h2>演習2 kNN で確かめる ― <code>ex2.ipynb</code>（25分）</h2>
     </div>
     <div class="card standard">
+      <div class="card-header"><h3>kNN の基本（はじめての人へ）</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:9rem">項目</th><th>説明</th></tr>
+        <tr><td>読み方</td><td>「ケー・エヌ・エヌ」。日本語では「k 近傍法（ケーきんぼうほう）」</td></tr>
+        <tr><td>名前の意味</td><td>k-Nearest Neighbors ＝「近くにいる k 個のお隣さん」。近傍（きんぼう）＝すぐ近く</td></tr>
+        <tr><td>やり方</td><td>① テスト（評価）用の写真 1 枚と、学習用の写真すべてとの「似ている度合い」を測る<br>② 一番似ている学習用の写真を k 枚選ぶ<br>③ その k 枚のクラスで多数決して答えにする。<strong>今日は k＝1</strong> なので、一番似ている 1 枚のクラスがそのまま答え</td></tr>
+        <tr><td>「似ている」とは</td><td>演習1 で選んだモデルが出した特徴（数の並び）どうしのコサイン類似度。1 に近いほど似ている（第8回 演習1 と同じ計算）</td></tr>
+        <tr><td>学習</td><td><strong>しない</strong>。学習用の写真の特徴を覚えておいて、比べるだけ。演習1 は最後の層を学習した（ここが違う）</td></tr>
+        <tr><td>たとえ</td><td>知らない鳥を見たとき、図鑑で一番よく似た写真を探して「この鳥だ」と答えるのと同じ</td></tr>
+        <tr><td>今日使う理由</td><td>① 演習1（最後の層を学習）と比べて、学習した効果があったかを見る<br>② そっくりの写真が学習用にあると kNN は当たってしまう → リーク（似すぎた写真）を見つける手がかりになる</td></tr>
+      </table>
+    </div>
+    <div class="card standard">
       <div class="card-header"><h3>kNN：テスト（評価）用の写真に一番似ている学習用の写真を探し、そのクラスを答えにする</h3></div>
       <button class="replay" data-replay="w9-knn">▶ もう一度</button>
       <svg id="w9-knn" class="anim" viewBox="0 0 900 330" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の点から一番近い学習用の点を探し、その色を答えにする。ほぼ同じ写真があると当たって当然になる"></svg>
