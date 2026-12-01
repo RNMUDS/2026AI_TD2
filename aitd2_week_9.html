@@ -509,7 +509,7 @@ a.sub-item:hover {
       <div class="card-header"><h3>📌 今日やること</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
-        <tr><td><strong>演習1</strong></td><td>3モデルで最後の層を学習（1行書く）→ 検証用で1つ選ぶ → 選んだ1つだけ評価用で測る</td><td>基準値から何ポイント上がったか</td></tr>
+        <tr><td><strong>演習1</strong></td><td>3モデルで最後の層を学習（1行書く）→ 検証用で1つ選ぶ → 選んだ1つだけテスト（評価）用で測る</td><td>基準値から何ポイント上がったか</td></tr>
         <tr><td><strong>演習2</strong></td><td>kNN を書く（1行）→ 最後の層と比べる → 一番似ている写真を見る</td><td>学習の効果はあったか・リークはないか</td></tr>
         <tr><td><strong>プレゼン</strong></td><td>スライド3枚 → グループ内で3分ずつ → 質疑応答を④に</td><td>自分の数値で判断を説明できるか</td></tr>
       </table>
@@ -543,7 +543,7 @@ a.sub-item:hover {
         <tr><th style="width:6rem">時間</th><th>内容</th></tr>
         <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a>・<a href="#sec-review" style="color:#4FC3F7">第8回の結果</a></td></tr>
         <tr><td>10–20</td><td><a href="#sec-vit" style="color:#4FC3F7">CNN と Transformer</a></td></tr>
-        <tr><td>20–65</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけ評価用で測る</td></tr>
+        <tr><td>20–65</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 3モデルを検証用で比べる → 選んだ1つだけテスト（評価）用で測る</td></tr>
         <tr><td>65–90</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> kNN → 考察</td></tr>
         <tr><td>90–110</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
         <tr><td>110–140</td><td><a href="#sec-present" style="color:#4FC3F7"><strong>グループ内プレゼン</strong></a>（1人 3分＋質疑 2分）</td></tr>
@@ -568,7 +568,7 @@ a.sub-item:hover {
 <span class="fn">python</span> setup/download_weights.py      <span class="cmt"># ViT-B（第5回）・DINOv2（第8回）があれば数秒で終わる</span>
 <span class="fn">code</span> .</pre>
       <ul class="point-list" style="font-size:0.82rem">
-        <li>第8回の <code>results/c2_split.csv</code>（評価用の一覧）と <code>results/c2_d8_ex2.csv</code>（基準値）を使う。無い人は第8回の演習1・2を先に</li>
+        <li>第8回の <code>results/c2_split.csv</code>（テスト（評価）用の一覧）と <code>results/c2_d8_ex2.csv</code>（基準値）を使う。無い人は第8回の演習1・2を先に</li>
       </ul>
     </div>
   </div>
@@ -583,7 +583,7 @@ a.sub-item:hover {
     </div>
     <div class="card standard">
 <svg viewBox="0 0 900 250" style="width:100%;height:auto;display:block;margin:0.6rem 0;background:#161616;border-radius:10px" role="img" aria-label="第8回の基準値（39人）の分布" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
-<text x="450" y="28" text-anchor="middle" fill="#eee" font-size="15" font-weight="700">第8回の基準値（ゼロショット・評価用）― 提出した 39 人（11/30 時点）</text>
+<text x="450" y="28" text-anchor="middle" fill="#eee" font-size="15" font-weight="700">第8回の基準値（ゼロショット・テスト（評価）用）― 提出した 39 人（11/30 時点）</text>
 <rect x="60.0" y="45" width="312.0" height="145" fill="#FF6B6B" opacity="0.08"/>
 <rect x="684.0" y="45" width="156.0" height="145" fill="#81C784" opacity="0.08"/>
 <line x1="60.0" y1="190" x2="840.0" y2="190" stroke="#888"/>
@@ -646,7 +646,7 @@ a.sub-item:hover {
       <ul class="point-list" style="font-size:0.85rem">
         <li>4人に1人は、あてずっぽう（33%）と同じくらい。<strong>今日、学習して超える</strong></li>
         <li>80% 以上の人は上がる余地が少ない → 外れた写真に注目する</li>
-        <li>学習用と評価用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 の kNN で確かめる</li>
+        <li>学習用とテスト（評価）用で似すぎた組が多かった人は、学習すると正解率が<strong>高く出すぎる</strong> → 演習2 の kNN で確かめる</li>
       </ul>
     </div>
   </div>
@@ -691,22 +691,33 @@ a.sub-item:hover {
 <pre>head = nn.Linear(dim, len(classes))   <span class="cmt"># (3) で書く1行：特徴の数 → クラスの数（第5回の ⑦）</span></pre>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>検証用で選び、評価用は選んだ1つだけ</h3></div>
+      <div class="card-header"><h3>検証用で選び、テスト（評価）用は選んだ1つだけ</h3></div>
       <button class="replay" data-replay="w9-val">▶ もう一度</button>
-      <svg id="w9-val" class="anim" viewBox="0 0 900 260" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけを評価用で測る"></svg>
+      <svg id="w9-val" class="anim" viewBox="0 0 900 260" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードごとに学習用の1/4を検証用に取り分けて3モデルを比べ、平均が一番高いモデルを選び、選んだモデルだけをテスト（評価）用で測る"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
         <li><strong>検証用</strong>＝学習用の 1/4。モデルを選ぶためだけに使う</li>
-        <li>評価用で選ぶと、評価用でだけ良い数字が出る（第8回と同じ理由）。評価用は選んだ1モデルだけを測る（5シードの平均）</li>
+        <li><strong>シード</strong>＝乱数の「種」の番号。どの写真を検証用に取り分けるか、最後の層の初期値、学習する写真の順番は乱数で決まる。シードが同じなら毎回同じ結果、変えると結果が少し変わる</li>
+        <li><strong>5シード</strong>＝シードを 0〜4 に変えて 5 回学習し、5 回の平均で比べること。1 回だけだと、たまたま運のよい（悪い）取り分けで決まってしまうため</li>
+        <li>テスト（評価）用の正解率を見てモデルを選ぶと、その写真にたまたま合ったモデルが選ばれやすい。すると、新しい写真で使ったときの実力より高い数字が出てしまう（第8回と同じ理由）</li>
+        <li>だから、テスト（評価）用で測るのは、選び終わった1モデルだけ（5シードの平均）</li>
         <li>水増し（左右反転など）はしない。向き・左右のクラスが壊れるため</li>
       </ul>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>基準値との差 ÷ SD ― SD は「写真」と「シード」の両方のぶれ</h3></div>
       <button class="replay" data-replay="w9-boot">▶ もう一度</button>
-      <svg id="w9-boot" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードを1つと評価用の写真を選び直して正解率を出すことを繰り返し、ばらつき（SD）を求める"></svg>
+      <svg id="w9-boot" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="シードを1つとテスト（評価）用の写真を選び直して正解率を出すことを繰り返し、ばらつき（SD）を求める"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li><strong>SD（標準偏差）</strong>＝正解率の「ぶれ」の大きさ（単位：ポイント）。テスト（評価）用の写真やシードが別のものだったら、正解率はふつう何ポイントくらい上下するか。例：70% で SD 3 なら、測り直すと 3 回に 2 回くらいは 67〜73% の範囲に出る</li>
+        <li><strong>差 ÷ SD</strong>＝基準値との差が、「差のぶれ（SD）」の何倍か。差のぶれは、今日の正解率のぶれと第8回の基準値のぶれを合わせたもの。差がぶれより十分大きければ、写真やシードの選び方による偶然だけでは説明しにくい（下がったときも差の大きさで見る）</li>
+        <li>判定と例（差の SD がどれも 2 ポイントのとき）
+          <ul style="margin:0.3rem 0 0 1.2rem;list-style:none;padding-left:0">
+            <li>差 6 ポイント → 6 ÷ 2 ＝ <strong>3</strong>（2 以上）→ <strong>差がある</strong>：ぶれの 3 倍。偶然だけでは説明しにくい</li>
+            <li>差 3 ポイント → 3 ÷ 2 ＝ <strong>1.5</strong>（1〜2）→ <strong>どちらとも言えない</strong>：いまの枚数では決めきれない</li>
+            <li>差 1 ポイント → 1 ÷ 2 ＝ <strong>0.5</strong>（1 未満）→ <strong>差があるとは言えない</strong>：ぶれの範囲に収まる</li>
+          </ul>
+        </li>
         <li>第8回：写真のぶれだけ（学習しないのでシードなし）。今日から：写真＋シード</li>
-        <li>判定は第8回と同じ：差÷SD が 2 以上 → 差がある、1〜2 → どちらとも言えない（いまの枚数では決めきれない）、1 未満 → 差があるとは言えない</li>
         <li>第8回の写真ごとの当たり外れは残していないので、2 つのぶれを足し合わせる（SD は大きめ＝判定は控えめ）</li>
       </ul>
       <figure style="margin:0.8rem 0"><img src="img/w9_val.png" alt="(3) の実行例（犬3種）" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(3) の実行例（教員の確認用データ 犬3種）。棒＝5シードの平均、点＝1シード、赤い線＝第8回のラベル文を学習用の写真で測った値（検証用も学習用の一部なので、同じ部屋の写真どうしで比べる）。犬種は ImageNet に入っているので高く出る</figcaption></figure>
@@ -724,8 +735,8 @@ a.sub-item:hover {
     <div class="card standard">
       <div class="card-header"><h3>kNN：一番似ている学習用の写真の答えをまねる（学習しない）</h3></div>
       <button class="replay" data-replay="w9-knn">▶ もう一度</button>
-      <svg id="w9-knn" class="anim" viewBox="0 0 900 330" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="評価用の点から一番近い学習用の点を探し、その色を答えにする。ほぼ同じ写真があると当たって当然になる"></svg>
-<pre>nearest = sim.argmax(0)   <span class="cmt"># (2) で書く1行：評価用ごとに、一番似ている学習用の番号</span></pre>
+      <svg id="w9-knn" class="anim" viewBox="0 0 900 330" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の点から一番近い学習用の点を探し、その色を答えにする。ほぼ同じ写真があると当たって当然になる"></svg>
+<pre>nearest = sim.argmax(0)   <span class="cmt"># (2) で書く1行：テスト（評価）用ごとに、一番似ている学習用の番号</span></pre>
       <table style="font-size:0.85rem;margin-top:0.5rem">
         <tr><th style="width:12rem">結果</th><th>読み方</th></tr>
         <tr><td>最後の層 ＞ kNN</td><td>学習した効果がある</td></tr>
@@ -736,7 +747,7 @@ a.sub-item:hover {
         <li>どの結果でも、一番似ている組を目で見る（最後の層 ＞ kNN でも、リークがないとは言えない）</li>
         <li>類似度は演習1 で選んだモデルの特徴で計算する。第8回（DINOv2）の 0.80 の目安とは比べられない</li>
       </ul>
-      <figure style="margin:0.8rem 0"><img src="img/w9_knn.png" alt="(4) の実行例" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例。上＝評価用、下＝一番似ている学習用（赤字＝kNN が外した写真）</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w9_knn.png" alt="(4) の実行例" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例。上＝テスト（評価）用、下＝一番似ている学習用（赤字＝kNN が外した写真）</figcaption></figure>
     </div>
   </div>
 </section>
@@ -753,7 +764,7 @@ a.sub-item:hover {
       <table style="font-size:0.85rem">
         <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
         <tr><td><strong>① 問い</strong></td><td>（第8回の写真の図を再利用してよい）</td><td>・「学習すると基準値（○○%）を超えるか。CNN と Transformer のどちらが合うか」<br>・予測</td></tr>
-        <tr><td><strong>② 結果</strong></td><td><code>c2_d9_fig_val.png</code>（演習1 の (3)）<br><code>c2_d9_tables.txt</code> の演習1 の表</td><td>・検証用の3モデルの平均と、選んだモデル<br>・評価用の正解率と、基準値との差÷SD・判定</td></tr>
+        <tr><td><strong>② 結果</strong></td><td><code>c2_d9_fig_val.png</code>（演習1 の (3)）<br><code>c2_d9_tables.txt</code> の演習1 の表</td><td>・検証用の3モデルの平均と、選んだモデル<br>・テスト（評価）用の正解率と、基準値との差÷SD・判定</td></tr>
         <tr><td><strong>③ 判断</strong></td><td><code>c2_d9_fig_knn.png</code>（演習2 の (4)）<br><code>c2_d9_tables.txt</code> の演習2 の表</td><td>・最後の層と kNN の比較から言えること<br>・リークの心配は／まだ外れる写真<br>・第10回に使うモデル</td></tr>
         <tr><td><strong>④ 質疑応答</strong></td><td>なし</td><td>もらった質問と答え・1つを自分の数値で答え直す・変えること</td></tr>
       </table>
@@ -833,14 +844,14 @@ a.sub-item:hover {
       <figure style="margin:0.8rem 0"><img src="img/w9_opt_famous.png" alt="有名な3曲の冒頭10秒のピアノロール" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">有名な曲の冒頭 10 秒（MAESTRO の実際の演奏）。バッハ＝左手の 2 音を伸ばしたまま右手が動く／ベートーヴェン＝2 つの手が同じ形で上下に大きく動く（オクターブ）／ショパン＝右手の和音の下を、左手が速く駆け下りる</figcaption></figure>
       <figure style="margin:0.8rem 0"><img src="img/w9_opt_gallery.png" alt="3人の作曲家の区間を4つずつ並べたピアノロール" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">AI が見る画像の実例（ランダムな 10 秒を 4 つずつ）。バッハは細い線が 2〜3 本ずつ動くものが多く、ショパンは音を縦に積んだ太い和音や広い音域が目立つ。ベートーヴェンはその間。ただし例外も多い → だから AI に見分けさせる</figcaption></figure>
       <button class="replay" data-replay="w9-split">▶ もう一度</button>
-      <svg id="w9-split" class="anim" viewBox="0 0 900 305" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="曲名の文字で分けると同じ作品が学習用と評価用の両方に入る。作品で分けると同じ作品は片側だけに入る"></svg>
+      <svg id="w9-split" class="anim" viewBox="0 0 900 305" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="曲名の文字で分けると同じ作品が学習用とテスト（評価）用の両方に入る。作品で分けると同じ作品は片側だけに入る"></svg>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
         <li>同じ作品を何人もが弾いている。<strong>作品で分ける</strong>（曲名の文字で分けると、書き方の違う同じ作品が両側に入る＝リーク）</li>
         <li>SD は<strong>作品ごと</strong>に選び直して出す（同じ作品の区間どうしは似ているので、区間ごとだと小さく出すぎる）</li>
-        <li><strong>評価用になる作品は学籍番号で決まる</strong>。表の数値も判定も一人ひとり違う。考察は自分の表の数値を引用しないと先へ進めない</li>
+        <li><strong>テスト（評価）用になる作品は学籍番号で決まる</strong>。表の数値も判定も一人ひとり違う。考察は自分の表の数値を引用しないと先へ進めない</li>
       </ul>
 <svg viewBox="0 0 900 360" style="width:100%;height:auto;display:block;margin:0.6rem 0;background:#161616;border-radius:10px" role="img" aria-label="受講者8人分の例：機械学習とResNet18の正解率と差÷SD" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
-<text x="450.0" y="26" text-anchor="middle" fill="#eeeeee" font-size="15" font-weight="700">学籍番号で評価用の作品が変わる ― 8 人分の例（教員が実行・番号は架空）</text>
+<text x="450.0" y="26" text-anchor="middle" fill="#eeeeee" font-size="15" font-weight="700">学籍番号でテスト（評価）用の作品が変わる ― 8 人分の例（教員が実行・番号は架空）</text>
 <circle cx="110" cy="48" r="6" fill="#3A9AD9"/><text x="122" y="52" fill="#eeeeee" font-size="12">機械学習（統計量16個）</text>
 <circle cx="300" cy="48" r="6" fill="#D4880C"/><text x="312" y="52" fill="#eeeeee" font-size="12">ResNet18 凍結＋最後の層</text>
 <text x="680" y="52" fill="#bbbbbb" font-size="12">差÷SD</text><text x="750" y="52" fill="#bbbbbb" font-size="12">判定</text>
@@ -899,7 +910,7 @@ a.sub-item:hover {
 <text x="680" y="284" fill="#eeeeee" font-size="12">1.09</text>
 <text x="750" y="284" fill="#bbbbbb" font-size="12">どちらとも言えない</text>
 <text x="450.0" y="344" text-anchor="middle" fill="#bbbbbb" font-size="12">点にマウスを重ねると値が出る．あなたの結果は，あなたの学籍番号で決まる</text></svg>
-      <p style="font-size:0.85rem">8 人全員で ResNet18 が機械学習を上回った（3〜14 ポイント）。ただし「差がある」と言えるかは人によって違う。<strong>あなたの評価用では、どうなるか？</strong></p>
+      <p style="font-size:0.85rem">8 人全員で ResNet18 が機械学習を上回った（3〜14 ポイント）。ただし「差がある」と言えるかは人によって違う。<strong>あなたのテスト（評価）用では、どうなるか？</strong></p>
 
 <pre>cd ~/AI_TD
 git fetch origin
@@ -1136,7 +1147,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     cap.textContent = '③ 赤い矢（直し）は最後の層で止まる ＝ 凍結';
   });
 
-  // ---------------- 3. 検証用で選び，評価用は 1 回だけ
+  // ---------------- 3. 検証用で選び，テスト（評価）用は 1 回だけ
   var VAL = {'ResNet18': [86.7, 90.0, 86.7, 90.0, 80.0], 'ViT-B': [100, 96.7, 96.7, 96.7, 93.3], 'DINOv2': [90.0, 96.7, 90.0, 86.7, 86.7]};
   setup('w9-val', async function (svg, alive) {
     txt('学習用（1 クラス 8 枚の例）', {x: 150, y: 26, fill: C.sub}, svg);
@@ -1156,7 +1167,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     });
     var lock = el('g', {}, svg);
     el('rect', {x: 700, y: 70, width: 170, height: 120, rx: 12, fill: '#1a1a1a', stroke: C.red, 'stroke-width': 2}, lock);
-    txt('評価用', {x: 785, y: 105, 'font-size': 16, 'font-weight': 700, fill: C.red}, lock);
+    txt('テスト（評価）用', {x: 785, y: 105, 'font-size': 16, 'font-weight': 700, fill: C.red}, lock);
     var lockT = txt('🔒 選ぶまで見ない', {x: 785, y: 135, fill: C.sub}, lock);
     var lockV = txt('', {x: 785, y: 168, 'font-size': 18, 'font-weight': 700, fill: C.gold}, lock);
     var rnd = rng(3);
@@ -1202,7 +1213,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
         el('circle', {cx: x, cy: y, r: 7, fill: CLS[k], opacity: 0.85}, svg);
       }
     });
-    txt('● 学習用（色 ＝ クラス）　◎ 評価用', {x: 240, y: 318, fill: C.sub, 'font-size': 12}, svg);
+    txt('● 学習用（色 ＝ クラス）　◎ テスト（評価）用', {x: 240, y: 318, fill: C.sub, 'font-size': 12}, svg);
     el('rect', {x: 520, y: 20, width: 360, height: 280, rx: 10, fill: '#161616', stroke: '#333'}, svg);
     txt('kNN（k=1）の答え', {x: 700, y: 46, 'font-weight': 700}, svg);
     var log = [];
@@ -1246,7 +1257,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
         txt(ok ? '○' : '×', {x: X + c * cs + 11, y: Y + r * cs + 17, fill: ok ? C.green : C.red, 'font-size': 13}, svg);
       }
     }
-    txt('評価用の写真 →', {x: X + 60, y: Y - 10, fill: C.sub, 'font-size': 12}, svg);
+    txt('テスト（評価）用の写真 →', {x: X + 60, y: Y - 10, fill: C.sub, 'font-size': 12}, svg);
     var hl = el('rect', {x: X - 4, y: Y - 2, width: N * cs + 5, height: cs + 1, fill: 'none', stroke: C.gold, 'stroke-width': 3, rx: 4}, svg);
     var marks = el('g', {}, svg);
     var HX = 520, HB = 250, bins = {};
@@ -1349,7 +1360,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       el('rect', {x: x, y: 20, width: 420, height: 250, rx: 10, fill: '#161616', stroke: '#333'}, svg);
       txt(title, {x: x + 210, y: 44, fill: good ? C.green : C.red, 'font-weight': 700}, svg);
       txt('学習用', {x: x + 105, y: 70, fill: C.sub, 'font-size': 12}, svg);
-      txt('評価用', {x: x + 315, y: 70, fill: C.sub, 'font-size': 12}, svg);
+      txt('テスト（評価）用', {x: x + 315, y: 70, fill: C.sub, 'font-size': 12}, svg);
       el('line', {x1: x + 210, y1: 60, x2: x + 210, y2: 260, stroke: '#444', 'stroke-dasharray': '4 4'}, svg);
     }
     panel(20, '✗ 曲名の文字で分ける', false);
