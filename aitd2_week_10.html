@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第10回：注意機構 ― attention を 1 行ずつ組み立て、本物の DINOv2 を再現する | AI_TD2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ RESET & BASE ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: clamp(13px, 1.6vw, 28px); }
+html, body { overflow-x: clip; max-width: 100%; }  /* hidden だと上のナビの sticky が効かない */
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: #111111;
+  color: #e0e0e0;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+/* Media and embeds should never overflow their container */
+img, video, iframe, svg, canvas { max-width: 100%; height: auto; }
+
+/* ============ LAYOUT ============ */
+.container { max-width: 1600px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+section { padding: clamp(2rem, 5vw, 4rem) 0; }
+section + section { border-top: 1px solid #222; }
+
+/* ============ HEADER ============ */
+.hero {
+  background: linear-gradient(135deg, #111111, #0a1a2e, #0a0f1a);
+  color: white;
+  padding: clamp(3rem, 8vw, 6rem) 0;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 80% 20%, rgba(108,99,255,0.3), transparent 50%),
+              radial-gradient(circle at 20% 80%, rgba(155,89,182,0.2), transparent 50%);
+}
+.hero .container { position: relative; z-index: 1; }
+.hero-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 100px;
+  padding: 0.35rem 1.2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+.hero p { font-size: clamp(0.95rem, 1.8vw, 1.15rem); opacity: 0.85; max-width: 600px; }
+
+/* ============ SUBMISSION BOX ============ */
+.submission-box {
+  background: linear-gradient(135deg, #1A1A1A, #0a1a2e);
+  border: 2px solid #4FC3F7;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin: 2rem 0;
+}
+.submission-box h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #4FC3F7;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.submission-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+}
+.sub-item {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.55rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.sub-item .sub-count {
+  margin-bottom: 0.1rem;
+}
+.sub-item .tag {
+  margin-bottom: 0.15rem;
+}
+.sub-count {
+  background: #4FC3F7;
+  color: white;
+  border-radius: 0.2rem;
+  min-width: 1.5rem; height: 1.5rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700;
+}
+
+/* ============ TAGS ============ */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 100px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.tag-note      { background: #0a1a2e; color: #4FC3F7; }
+.tag-standard  { background: #0a1a2e; color: #4FC3F7; }
+.tag-advanced  { background: #2e1a0a; color: #FFB800; }
+.tag-group     { background: #0a1a2e; color: #4FC3F7; }
+
+/* ============ EXAM ALERT TAG ============ */
+.exam-alert {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  background: rgba(255, 82, 82, 0.15);
+  border: 1px solid #FFB800;
+  color: #FFB800;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  animation: exam-pulse 2s ease-in-out 3;
+}
+@keyframes exam-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ============ SECTION HEADERS ============ */
+.section-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.section-num {
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 0.4rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: white;
+  flex-shrink: 0;
+}
+.section-header h2 {
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* ============ CARDS ============ */
+.card {
+  background: #141414;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  border: 1px solid #2a2a2a;
+}
+.card-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #222;
+}
+.card-header h3 { font-size: 1.1rem; font-weight: 700; }
+.card.standard  { border-left: 4px solid #4FC3F7; }
+.card.advanced  { border-left: 4px solid #FFB800; }
+.card.group     { border-left: 4px solid #81D4FA; }
+
+/* ============ NOTION CALLOUT ============ */
+.notion-submit {
+  background: #0a1a2e;
+  border: 1px solid #4FC3F7;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.88rem;
+  display: flex; align-items: flex-start; gap: 0.5rem;
+}
+.notion-submit::before { content: '\1F4DD'; font-size: 1rem; flex-shrink: 0; }
+.notion-submit strong { color: #FFB800; }
+
+/* ============ TABLES ============ */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+th {
+  background: rgba(108, 99, 255, 0.15);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+  color: #4FC3F7;
+  letter-spacing: 0.02em;
+}
+td {
+  padding: 0.55rem 0.8rem;
+  border-top: 1px solid #222;
+}
+tr:nth-child(even) td { background: #111; }
+
+/* ============ CODE ============ */
+pre {
+  background: #0A0A0A;
+  color: #E0E0E0;
+  border-radius: 12px;
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  font-size: clamp(0.75rem, 1.3vw, 0.88rem);
+  line-height: 1.7;
+  margin: 1rem 0;
+  position: relative;
+}
+pre .kw { color: #4FC3F7; }
+pre .fn { color: #81D4FA; }
+pre .str { color: #FFB800; }
+pre .cmt { color: #616161; font-style: italic; }
+pre .num { color: #FFB800; }
+pre .op { color: #81D4FA; }
+.code-label {
+  position: absolute; top: 0; right: 0;
+  background: rgba(255,255,255,0.08);
+  color: #999999;
+  padding: 0.2rem 0.8rem;
+  border-radius: 0 12px 0 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+/* inline code */
+:not(pre) > code {
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(108,99,255,0.15);
+  padding: 0.15em 0.45em;
+  border-radius: 5px;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+:not(pre) > code:hover { background: rgba(108,99,255,0.3); }
+:not(pre) > code.copied { background: rgba(108,99,255,0.5); }
+
+/* ============ EXPLANATION BLOCKS ============ */
+.concept-box {
+  background: rgba(108, 99, 255, 0.15);
+  border-radius: 12px;
+  padding: 1.2rem 1.5rem;
+  margin: 1rem 0;
+  border: 1px solid #2a2a3a;
+}
+.concept-box h4 {
+  font-size: 0.95rem; font-weight: 700; color: #4FC3F7; margin-bottom: 0.5rem;
+}
+.analogy {
+  background: #1a1a0a;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 0.75rem 0;
+  border-left: 3px solid #FFB800;
+  font-size: 0.95rem;
+}
+.analogy::before {
+  content: '\1F4A1 具体例';
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #FFB800;
+  margin-bottom: 0.3rem;
+}
+.point-list {
+  list-style: none;
+  padding: 0;
+}
+.point-list li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+}
+.point-list li::before {
+  content: '\25B8';
+  position: absolute; left: 0;
+  color: #4FC3F7;
+  font-weight: 700;
+}
+
+/* ============ ANSWERS (COLLAPSIBLE) ============ */
+details {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+details summary {
+  padding: 0.8rem 1.2rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 0.5rem;
+  background: #1a1a1a;
+  user-select: none;
+}
+details summary::marker { content: ''; }
+details summary::before {
+  content: '\25B6';
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+  color: #666;
+}
+details[open] summary::before { transform: rotate(90deg); }
+details .answer-content { padding: 1rem 1.2rem; border-top: 1px solid #2a2a2a; }
+
+/* ============ WARNING / DANGER CALLOUT ============ */
+.callout-danger {
+  background: rgba(255, 82, 82, 0.08);
+  border: 1px solid rgba(255, 82, 82, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-danger h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-warning {
+  background: rgba(255, 184, 0, 0.08);
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-warning h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-info {
+  background: rgba(108, 99, 255, 0.08);
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  border-left: 4px solid #4FC3F7;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-info h4 {
+  color: #4FC3F7; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-tip {
+  background: rgba(155, 89, 182, 0.08);
+  border: 1px solid rgba(155, 89, 182, 0.3);
+  border-left: 4px solid #81D4FA;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-tip h4 {
+  color: #81D4FA; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+
+/* ============ FOOTER ============ */
+footer {
+  background: #0A0A0A;
+  color: #999999;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 640px) {
+  .submission-items { grid-template-columns: 1fr; }
+  .section-num { width: 2rem; height: 2rem; font-size: 0.85rem; }
+}
+
+/* ============ GW3 カードの色分け（試行ごと） ============ */
+.gw3-group { border-left: 4px solid var(--gw3c); padding: 0.6rem 0 0.2rem 0.9rem; margin: 1.2rem 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--gw3c) 10%, transparent), transparent 40%); }
+.gw3-group > h3 { color: var(--gw3c); font-size: 1rem; margin: 0 0 0.6rem; }
+.gw3-group details { border-left: 3px solid var(--gw3c); }
+.gw3-group details summary { color: var(--gw3c); }
+.gw3-t1 { --gw3c: #4FC3F7; }
+.gw3-t2 { --gw3c: #FFB800; }
+.gw3-t3 { --gw3c: #B388FF; }
+
+/* ============ COPY BUTTON ============ */
+pre { position: relative; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid #444;
+  color: #999;
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: all 0.2s;
+  z-index: 2;
+  user-select: none;          /* 手で範囲選択してもボタンの文字が入らないように */
+  -webkit-user-select: none;
+}
+.copy-btn:hover { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+.copy-btn.copied { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+
+/* ============ SUB-ITEM LINKS ============ */
+a.sub-item { transition: transform 0.15s, box-shadow 0.15s; }
+a.sub-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(79,195,247,0.3);
+  border-color: #4FC3F7;
+}
+
+/* ============ SECTION NAV (sticky) ============ */
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(17,17,17,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #222;
+  padding: 0.5rem 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.section-nav a {
+  color: #999;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.section-nav a:hover { color: #4FC3F7; background: rgba(79,195,247,0.1); }
+.section-nav a.nav-assignment { color: #81D4FA; }
+.section-nav a.nav-exam { color: #FFB800; }
+
+/* ============ SCROLL TARGET OFFSET ============ */
+[id] { scroll-margin-top: 3rem; }
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  details summary::before { transition: none; }
+}
+</style>
+
+<style>
+.replay{margin:0.3rem 0 0.2rem;padding:0.25rem 0.8rem;border-radius:4px;border:1px solid #4FC3F7;background:transparent;color:#4FC3F7;cursor:pointer;font-size:0.8rem}
+.anim{width:100%;height:auto;display:block;background:#161616;border-radius:10px;margin-top:0.4rem}
+.anim *{transform-box:view-box}
+</style>
+<nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_9.html">9</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="aitd2_week_10.html">10</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
+  <a href="#sec-overview">今日やること</a>
+  <a href="#sec-flow">本日の流れ</a>
+  <a href="#sec-prep">0. 準備</a>
+  <a href="#sec-intro">注意とは</a>
+  <a href="#sec-ex1" class="nav-assignment">演習1 問1〜6</a>
+  <a href="#sec-ex2" class="nav-assignment">演習2 問7〜11</a>
+  <a href="#sec-show" class="nav-assignment">見せ合い</a>
+  <a href="#sec-submit" class="nav-exam">提出</a>
+  <a href="#sec-option">オプション課題</a>
+</nav>
+
+<style>
+.qcard{border-left:4px solid #FFB800}
+.qnum{display:inline-block;background:#FFB800;color:#111;font-weight:700;border-radius:6px;padding:0.05rem 0.5rem;margin-right:0.4rem}
+.qtime{color:#999;font-size:0.78rem;margin-left:0.4rem}
+</style>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-badge">人工知能(AI)テクノロジデザインⅡ（AI_TD2）─ 2026年度 4学期</div>
+    <p style="font-size:0.85rem;opacity:0.7;margin-bottom:0.3rem">武蔵野大学データサイエンス学部　中村 亮太</p>
+    <h1>第10回：注意機構 ― attention を 1 行ずつ組み立て、本物の DINOv2 を再現する</h1>
+    <p>Transformer の心臓部「注意（attention）」を、<strong>1〜2 行の問題 11 問</strong>で組み立てる。最後は自分の 1 行で本物の DINOv2 の注意を再現し、<strong>自分の写真のどこを見ているか</strong>を描く。</p>
+  </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="sec-overview" style="padding-top:2.5rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7;background:linear-gradient(135deg,#141414,#111a24)">
+      <div class="card-header"><h3>📌 今日やること</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
+        <tr><td><strong>演習1</strong></td><td>問1〜6：5 語の文「ねこ が さかな を たべた」で、内積 → softmax → 重み付き平均 → √d → 行列で全部 → 語順、を 1 行ずつ</td><td>注意が「何を・どう」計算しているか。PyTorch 公式の関数と一致させる</td></tr>
+        <tr><td><strong>演習2</strong></td><td>問7〜11：Q・K・V → マスク → マルチヘッド → パッチ → 本物の DINOv2 の注意を再現 → ぼかして確かめる</td><td>自分の写真のどこに注意が向いているか（注意マップ）。注意が集まった所をぼかすと正解率が下がるか</td></tr>
+        <tr><td><strong>見せ合い</strong></td><td>注意マップをスライド1枚にして、グループで1人2分</td><td>物を見ているか、背景を見ているか</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>1 問は 1〜2 行。<strong>書いて実行すると、その場で答え合わせ</strong>（正解なら 🎉 と進み具合 ■■■□□… が出る）</li>
+        <li>目安は 1 問 5〜8 分。分からなければ、ノートブックのヒントを開く前に隣の人と相談する</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMISSION GUIDE ============ -->
+<section style="padding-top:2rem;padding-bottom:0">
+  <div class="container">
+    <div class="submission-box">
+      <h3>📤 提出ガイド（<strong>全員が個人で提出</strong>・zip にしない）</h3>
+      <div class="submission-items">
+        <a href="#sec-show" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">1</span><span class="tag tag-standard">スライド</span>AI_TD2_学籍番号_氏名.pdf（第8回からの全部＋今日の1枚）</a>
+        <a href="#sec-ex1" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">2</span><span class="tag tag-standard">演習1</span>ex1.ipynb</a>
+        <a href="#sec-ex2" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">3</span><span class="tag tag-standard">演習2</span>ex2.ipynb</a>
+      </div>
+      <div style="background:#0a1a2e;border:1px solid #2a6a9a;border-radius:8px;padding:0.8rem 1rem;margin-top:1rem;font-size:0.85rem;color:#81D4FA">
+        Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=56476" target="_blank" rel="noopener" style="color:#4FC3F7">「第10回 課題提出」</a>へ3ファイル（期限 12/15（火）13:10）。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIME FLOW ============ -->
+<section id="sec-flow" style="padding-top:1rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7">
+      <div class="card-header"><h3>本日の流れ（150分・教室）</h3></div>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:6rem">時間</th><th>内容</th></tr>
+        <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a></td></tr>
+        <tr><td>10–20</td><td><a href="#sec-intro" style="color:#4FC3F7">注意とは</a>（図で全体を見る）</td></tr>
+        <tr><td>20–70</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 問1〜6（＋まとめクイズ）</td></tr>
+        <tr><td>70–120</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 問7〜11（＋自分の写真の注意マップ・ぼかして確かめる・考察）</td></tr>
+        <tr><td>120–140</td><td><a href="#sec-show" style="color:#4FC3F7"><strong>見せ合い</strong></a>（スライド1枚・1人 2分）</td></tr>
+        <tr><td>140–150</td><td>スライドを PDF に → <a href="#sec-submit" style="color:#4FC3F7">提出</a></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREP ============ -->
+<section id="sec-prep">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">0</div>
+      <h2>準備</h2>
+    </div>
+    <div class="card standard">
+<pre><span class="fn">cd</span> ~/AI_TD
+<span class="fn">git</span> fetch origin
+<span class="fn">git</span> checkout origin/main -- course2/day10 common setup
+<span class="fn">source</span> .venv/bin/activate
+<span class="fn">code</span> .</pre>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>演習2 の問10・11 は、第8回で決めた自分のテスト（評価）用の写真を使う（<code>assets/c2data/</code>）。DINOv2 は第8回にダウンロード済み</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INTRO ============ -->
+<section id="sec-intro">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#B388FF">注</div>
+      <h2>注意とは ― 文の中で「だれを見るか」を決めて、情報を集める</h2>
+    </div>
+    <div class="card standard">
+      <button class="replay" data-replay="w10-attn">▶ もう一度</button>
+      <svg id="w10-attn" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="「たべた」が5語に問いかけ、内積で相性を測り、softmaxで合計1の重みにし、重みのぶんだけ中身が流れ込む"></svg>
+
+
+      <table style="font-size:0.85rem">
+        <tr><th style="width:8rem">記号</th><th>意味</th><th style="width:32%">たとえ（図書館）</th></tr>
+        <tr><td>q（Q）</td><td>問いかけ。「自分は何を探しているか」</td><td>探している本の条件</td></tr>
+        <tr><td>k（K）</td><td>答える札。「自分は何を持っているか」</td><td>本の背表紙のラベル</td></tr>
+        <tr><td>v（V）</td><td>中身。実際に渡す情報</td><td>本の中身</td></tr>
+        <tr><td>注意の重み</td><td>q と k の相性（内積）を、合計 1 の割合にしたもの</td><td>どの本をどれだけ読むか</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>文章の AI（ChatGPT など）も、画像の AI（ViT・DINOv2）も、中では注意の計算をくり返している</li>
+        <li>画像では、写真を小さな正方形（パッチ）に切って「単語」として並べる（問10）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX1 ============ -->
+<section id="sec-ex1">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">1</div>
+      <h2>演習1 注意を手で組み立てる ― <code>ex1.ipynb</code>（50分）</h2>
+    </div>
+    <div class="card standard qcard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:13.5rem">問題</th><th>書くこと（1〜2 行）</th><th style="width:30%">クリアすると分かること</th></tr>
+        <tr><td><span class="qnum">問1</span>内積で相性<span class="qtime">5分</span></td><td>5 単語それぞれの、「たべた」の問いかけ q との内積</td><td>相性がよいのは ねこ と さかな</td></tr>
+        <tr><td><span class="qnum">問2</span>softmax<span class="qtime">5分</span></td><td>内積を、合計 1 の重みにする</td><td>「が」「を」も 0 にはならない</td></tr>
+        <tr><td><span class="qnum">問3</span>重みで混ぜる<span class="qtime">5分</span></td><td>中身 V を、重みで足し合わせる</td><td>「たべた」に 動物・食べ物 の情報が流れ込む</td></tr>
+        <tr><td><span class="qnum">問4</span>√d で割る<span class="qtime">7分</span></td><td>256 次元の内積を √256 で割る</td><td>割らないと、重みが 1 語に 100% 集中する</td></tr>
+        <tr><td><span class="qnum">問5</span>全部まとめて<span class="qtime">8分</span></td><td>5 語全部の注意を行列 1 行で</td><td>PyTorch 公式の関数と一致する</td></tr>
+        <tr><td><span class="qnum">問6</span>語順<span class="qtime">7分</span></td><td>逆順の文を同じ注意に通す</td><td>注意だけでは語順が分からない → 位置の情報を足す理由</td></tr>
+        <tr><td>まとめクイズ</td><td>3 問（ア・イ・ウ）</td><td>全問正解で演習1 クリア</td></tr>
+      </table>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問4 なぜ √d で割るのか ― 数が多いと、重みが 1 語に集中する</h3></div>
+      <button class="replay" data-replay="w10-sqrt">▶ もう一度</button>
+      <svg id="w10-sqrt" class="anim" viewBox="0 0 900 285" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="1単語の数の個数dが大きいと内積が広がり、割らないとsoftmaxの重みが1語に集中する。√dで割ると散らばったまま"></svg>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問5 全部の単語をいっぺんに ― 1 行 ＝ 1 語ぶんの重み</h3></div>
+      <button class="replay" data-replay="w10-mat">▶ もう一度</button>
+      <svg id="w10-mat" class="anim" viewBox="0 0 900 350" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="5語全部の問いかけを行列にすると、5×5の注意の表が1行ずつ埋まり、Vを掛けると5語ぶんの出力になる"></svg>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問6 語順を入れ替えると ― 注意だけでは順番が分からない</h3></div>
+      <button class="replay" data-replay="w10-order">▶ もう一度</button>
+      <svg id="w10-order" class="anim" viewBox="0 0 900 290" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="語順を逆にしても各語の出力は同じで並び順が変わるだけ。そこで位置の情報を足す"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX2 ============ -->
+<section id="sec-ex2">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">2</div>
+      <h2>演習2 本物の Transformer へ ― <code>ex2.ipynb</code>（50分）</h2>
+    </div>
+    <div class="card standard qcard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:13.5rem">問題</th><th>書くこと（1〜2 行）</th><th style="width:30%">本物では</th></tr>
+        <tr><td><span class="qnum">問7</span>Q・K・V<span class="qtime">5分</span></td><td>単語のベクトルに、学習で決まる重み Wq・Wk・Wv を掛ける</td><td>すべての Transformer</td></tr>
+        <tr><td><span class="qnum">問8</span>マスク<span class="qtime">7分</span></td><td>自分より後ろの単語を −∞ にする</td><td>文章を作る AI（先を見ない）</td></tr>
+        <tr><td><span class="qnum">問9</span>マルチヘッド<span class="qtime">8分</span></td><td>8 列を 4 列ずつ 2 ヘッドに分ける</td><td>DINOv2 は 384 列を 64 列ずつ 6 ヘッド</td></tr>
+        <tr><td><span class="qnum">問10</span>パッチ<span class="qtime">7分</span></td><td>自分の写真を 14 × 14 画素ずつに切る</td><td>224 × 224 → 256 枚＋CLS ＝ 257 語</td></tr>
+        <tr><td><span class="qnum">問11</span>DINOv2 を再現<span class="qtime">12分</span></td><td>問5 と同じ 1 行で注意を計算し、CLS の行を取り出す</td><td>DINOv2 自身の注意と<strong>差 0</strong>で一致。自分の写真の注意マップ</td></tr>
+        <tr><td>(12) 注意マップ</td><td>（実行するだけ）3 クラス 1 枚ずつ</td><td>図と「中央への注意（%）」を保存</td></tr>
+        <tr><td>(13) ぼかして確かめる</td><td>（実行するだけ・約 1 分）テスト（評価）用を そのまま／全体／注意の上位 1/4／ランダムな 1/4 をぼかす × 5 シード</td><td>注意の上位 1/4 をぼかすと、同じ面積のランダムより下がるか</td></tr>
+        <tr><td>まとめクイズ・考察</td><td>3 問 ＋ 考察 2 つ（表の数値を引用）</td><td>注意マップから言えること・言えないこと</td></tr>
+      </table>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問8 マスク ― 書くときは後ろを見ない</h3></div>
+      <button class="replay" data-replay="w10-mask">▶ もう一度</button>
+      <svg id="w10-mask" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="文章を作るAIは左から1語ずつ書き、まだ書いていない後ろの単語は見ない。注意の表の右上が0になる"></svg>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問9 マルチヘッド ― 何人もで、別々の見方</h3></div>
+      <button class="replay" data-replay="w10-heads">▶ もう一度</button>
+      <svg id="w10-heads" class="anim" viewBox="0 0 900 395" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="ヘッド0とヘッド1が別々の相手を見る。Qの列を分けるだけで作れる"></svg>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問10・11 写真 → 257 語 → 注意マップ</h3></div>
+      <button class="replay" data-replay="w10-patch">▶ もう一度</button>
+      <svg id="w10-patch" class="anim" viewBox="0 0 900 385" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="写真を14×14画素のパッチ256枚に切り、CLSを先頭に付けて257語にし、CLSの注意を16×16に戻して写真に重ねると注意マップになる"></svg>
+      <div class="card-header" style="margin-top:1rem"><h3>(12) の実行例（自分の写真でこうなる）</h3></div>
+      <figure style="margin:0.8rem 0"><img src="img/w10_attn_example.png" alt="(12) の実行例（犬3種）" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(12) の実行例（教員の確認用データ 犬3種）。左＝写真、2列目＝6ヘッドの平均、右＝ヘッドごと。赤いほど CLS が注意を向けたパッチ。色の目盛りはヘッド 0〜5 でそろえてある（平均は別の目盛り）。ヘッド 3 のように写真全体に薄く散らばるヘッドもある</figcaption></figure>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>注意マップは「手がかり」</strong>：DINOv2 の第12層で、CLS がどのパッチの位置から情報を集めたかの重み。前の 11 層で情報は混ざっており、自分の 3 クラスを分ける線形層の重みも入っていない。判断の根拠かどうかは、注意が集まった所をぼかして正解率が落ちるかで確かめる（演習2 の (13)）</li>
+        <li>背景の何もない所に、ぽつんと赤い所が出ることがある。赤い点ひとつで「背景を見ている」と決めない（大きな ViT では、背景の点を全体のメモ置き場に使う現象も知られている）。色の目盛りは 1 枚の写真のヘッド 0〜5 でそろえてある</li>
+        <li><strong>中央への注意（%）</strong>：写真の真ん中（縦横 1/2 の範囲）に集まった注意の割合。どこも同じだけ見るなら 25.0%。測っているのは場所なので、物が真ん中にない写真では、物を見ていても低く出る</li>
+      </ul>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>(13) ぼかして確かめる ― 注意を向けた所は、分類に使われているか</h3></div>
+      <button class="replay" data-replay="w10-blur">▶ もう一度</button>
+      <svg id="w10-blur" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の写真を、そのまま・全体をぼかす・注意の上位4分の1をぼかす・ランダムな4分の1をぼかすの4通りにして正解率を比べる。例では全体は大きく下がり、上位とランダムはどちらも差があるとは言えない"></svg>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li>「注意の上位 1/4」と「ランダムな 1/4」は同じ面積（64 パッチ）。比べるのは 2 つの下がり方の違い。全体をぼかすのは、ぼかしが効いていることを確かめる物差し</li>
+        <li>SD は第9回と同じく、テスト（評価）用の写真とシードを選び直して出す。差÷SD が 2 未満なら「差があるとは言い切れない」（差がない、という意味ではない）</li>
+        <li>下がらなくても「使っていない」とは限らない。1/4 を消しても、残りの所の情報で足りることがある</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHOW ============ -->
+<section id="sec-show">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">見</div>
+      <h2>見せ合い ― スライド1枚・1人 2分（20分）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem">第8回からの Google スライド（AI_TD2_学籍番号_氏名）の<strong>後ろに1枚を足す</strong>。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
+        <tr><td><strong>注意マップ</strong></td><td><code>c2_d10_fig_attn.png</code>（演習2 の (12)）<br>(12) の表（中央への注意）<br>(13) の表（ぼかし）</td><td>・物を見ていたか（図で確かめる。物が真ん中の写真なら中央への注意の値も使う）<br>・ヘッドによる違い<br>・注意の上位 1/4 とランダムな 1/4 をぼかしたときの差と判定（(13) の表）。注意を向けた所を分類に使っていたと言えるか（考察1・2）</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>MEMBER_NO の順に、1人 2分（説明 1分半＋質問 1 つ）</li>
+        <li>聞き手は「どのヘッドが何を見ているか」「中央への注意は何%か」など、<strong>図と数値を問う質問</strong>を 1 つ</li>
+        <li>提出：全部を「ファイル → ダウンロード → PDF ドキュメント」。名前は <code>AI_TD2_学籍番号_氏名.pdf</code> のまま</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMIT ============ -->
+<section id="sec-submit">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#E57373">提</div>
+      <h2>提出</h2>
+    </div>
+    <div class="card standard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:14rem">ファイル</th><th>中身</th></tr>
+        <tr><td><code>AI_TD2_学籍番号_氏名.pdf</code></td><td>書きためた全部（第8回・第9回の分＋今日の1枚）。Google スライドからダウンロードした名前のまま</td></tr>
+        <tr><td><code>ex1.ipynb</code></td><td>問1〜6 とまとめクイズを実行したもの</td></tr>
+        <tr><td><code>ex2.ipynb</code></td><td>問7〜11・(12) の注意マップ・(13) ぼかし・まとめクイズ・考察を実行したもの</td></tr>
+      </table>
+      <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=56476" target="_blank" rel="noopener" style="color:#4FC3F7">「第10回 課題提出」</a>へ各自アップロード（期限：12/15（火）13:10）</div></div>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">クリアした問題の数はノートブックの記録（CSV）で確かめる。考察は自分の表の数値を引用しないと先へ進めない。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPTION ============ -->
+<section id="sec-option">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#B388FF">＋</div>
+      <h2>オプション課題 ― パンチを打ったのは誰？ スマートフォンの加速度で人を当てる（任意・加点）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問い：1 秒の加速度から、チームの誰が打ったか当てられるか。どの瞬間で見分けているか</h3></div>
+      <button class="replay" data-replay="w10-punch">▶ もう一度</button>
+      <svg id="w10-punch" class="anim" viewBox="0 0 900 360" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="スマートフォンを持ってストレートを打つと加速度の波形が記録される。0.1秒ずつ10個に切って10語にし、CLSの注意で各区間をどれだけ見たかを出す"></svg>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:9rem">項目</th><th>内容</th></tr>
+        <tr><td>チーム</td><td><strong>3 人以上</strong>（1 人＝1 クラス）。記録はチームで取り、<strong>提出は一人ずつ</strong>（データは同じでよい・考察は自分で書く）</td></tr>
+        <tr><td>記録</td><td>無料アプリ <strong>phyphox</strong>（iPhone・Android）の「加速度（重力なし）」。<strong>チームで同じスマートフォン 1 台・同じ持ち方</strong>（1 人 1 台だと、人ではなく機種の違いを当ててしまう）。1 人 <strong>3 回の計測 × 15 発</strong>ほど</td></tr>
+        <tr><td>当てるもの</td><td>1 発（打つ瞬間をはさむ 1 秒・前後 0.5 秒ずつ）から、打った人（記号 A・B・C …）</td></tr>
+        <tr><td>比べるもの</td><td>数値 12 個＋kNN（第9回） vs 小さな Transformer（0.1 秒 ＝ 1 語・注意 1 層）× 5 シード。<strong>計測を 1 つずつテスト（評価）用にして</strong>（3 通り）全部の発で比べる</td></tr>
+        <tr><td>書くコード</td><td>1 行 × 2：注意の式（演習1 問5 と同じ）と CLS の行の取り出し（演習2 問11 と同じ）。計算は約 1 分</td></tr>
+        <tr><td>記録に加わらない人・まだの人</td><td><code>USE_EXAMPLE = True</code> で例のデータを使う。<strong>評価は同じ</strong></td></tr>
+      </table>
+      <div style="border:1px solid #FF6B6B;border-radius:8px;padding:0.6rem 0.9rem;margin:0.8rem 0;font-size:0.85rem">
+        <strong style="color:#FF6B6B">安全</strong>：ストラップを手首に通す（穴がない機種は記録係に回る）／周りに半径 2 m の空きを取り、人・窓・モニターの方へ打たない／<strong>空中に</strong>打つ（物を叩かない）／ひじを伸ばし切らない（7 割の力で）／肩・ひじ・手首に痛みがある人は打たない／借りるスマートフォンは持ち主の了承を取る
+      </div>
+      <div style="border:1px solid #FFB800;border-radius:8px;padding:0.6rem 0.9rem;margin:0.8rem 0;font-size:0.85rem">
+        <strong style="color:#FFB800">データと同意</strong>：動きの記録からは人が分かりうる（歩き方が個人を特定する情報として扱われるのと同じ）。記録に加わるかは各自が決める／名前は使わず記号（A・B・C）のフォルダにする／書き出した ZIP の <code>meta</code> フォルダ（機種・日時）は入れない／チームの外・SNS・生成 AI に渡さない／成績がついたら消す
+      </div>
+
+      <div class="card-header" style="margin-top:1rem"><h3>記録のしかた（1 人 3 回）</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:3rem">順</th><th>すること</th></tr>
+        <tr><td>1</td><td>持ち方を決める（例：画面を自分に向け、上端を前に）。phyphox →「加速度（重力なし）」→ ▶ で記録開始</td></tr>
+        <tr><td>2</td><td>ストレートを 15 発ほど（<strong>1 発ごとに 1 秒以上止める</strong>）→ ⏸ で止める</td></tr>
+        <tr><td>3</td><td>右上の ⋮ →「データをエクスポート」→ CSV（カンマ区切り・小数点）→ AirDrop などで Mac へ（ZIP のまま置いてよい）</td></tr>
+        <tr><td>4</td><td>スマートフォンを置き、持ち直して 1〜3 をもう 2 回（計測 2・3）。次の人に渡す</td></tr>
+        <tr><td>5</td><td><code>AI_TD/assets/c2punch/A/1.zip・2.zip・3.zip</code>、<code>B/…</code>、<code>C/…</code> の形に置く（フォルダ＝人、ファイル＝計測。<code>1.csv</code> でもよい）</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li><strong>計測で分ける</strong>：同じ計測の発どうしは持ち方や調子が同じなので、学習用とテスト用の両方に入ると「計測ごとの持ち方」で当たってしまう（第8回のリークと同じ）。計測を 1 つずつテスト（評価）用にし、どの発も自分の計測を学習に使っていないモデルで当てる</li>
+        <li>SD は、人ごとに計測を丸ごと選び直して出す（同じ計測の発は似ているので、1 発ずつ選び直すとぶれを小さく見積もる）</li>
+        <li>加速度の大きさが 12 m/s² を超えた山ごとに、一番大きい所を「打つ瞬間」として前後 0.5 秒を切り出す。止める勢いのほうが大きい発では、止める瞬間が 0 秒になることがある。見つからない計測があると止まる → 強めに打つ・1 発ごとに止める</li>
+      </ul>
+
+      <div class="card-header" style="margin-top:1rem"><h3>例のデータでの結果（コンピュータで作った 3 人・教員が実行）</h3></div>
+      <p style="font-size:0.85rem;color:#FFB800">例のデータは実際のパンチではない。人ごとの差・持ち方の変化・雑音を決めて入れてある。数字は手順の確認用で、実際の記録の正解率の目安にはならない。</p>
+      <figure style="margin:0.6rem 0"><img src="img/w10_opt_wave.png" alt="例のデータの3人の波形" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(1) の図：細い線＝1 発、太い線＝平均。B は打つ瞬間に y が大きく出る（手首をひねる）。C は x の山が 2 つに分かれる（止める勢いのほうが大きい発で「打つ瞬間」がずれる。実際の記録でも起きる）</figcaption></figure>
+      <figure style="margin:0.6rem 0"><img src="img/w10_opt_attn.png" alt="例のデータでのCLSの注意" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(5) の図：棒＝CLS が各 0.1 秒を見た割合（どこも同じなら 10%）、線＝加速度の大きさ。3 人とも、打つ瞬間をはさむ 0.2 秒に 36〜47% が集まる</figcaption></figure>
+      <table style="font-size:0.85rem">
+        <tr><th>表</th><th>例のデータの結果</th></tr>
+        <tr><td>(4) 判定</td><td>kNN 62.2%・Transformer 81.5% → 差 19.3・SD 10.9・差÷SD 1.8「どちらとも言えない」（計測ごとには 65.8〜91.1% と大きく動く）</td></tr>
+        <tr><td>(6) 確かめる</td><td>ランダムに並べ替える 79.9（−1.6・差があるとは言えない）／<strong>打つ瞬間を消す 39.6（−41.9・差がある）</strong>／打つ前を消す 74.8（−6.7・どちらとも言えない）</td></tr>
+        <tr><td>(7) リーク</td><td>発ごとにばらばらに分けると kNN 62.2 → 85.8（＋23.6）、Transformer 81.5 → 92.0（＋10.5）</td></tr>
+      </table>
+      <p style="font-size:0.85rem;margin-top:0.6rem">例のデータを作る乱数を変えると（教員が 5 通り試した）：</p>
+      <table style="font-size:0.82rem">
+        <tr><th>作る乱数</th><th>kNN</th><th>Transformer</th><th>ばらばらに分けたときの上がり方（kNN／Transformer）</th></tr>
+        <tr><td>0（上の例）</td><td>62.2</td><td>81.5</td><td>＋23.6／＋10.5</td></tr>
+        <tr><td>1</td><td>84.4</td><td>76.1</td><td>＋8.5／＋18.6</td></tr>
+        <tr><td>2</td><td>85.9</td><td>84.9</td><td>＋7.4／＋5.3</td></tr>
+        <tr><td>3</td><td>74.1</td><td>73.2</td><td>＋16.1／＋17.9</td></tr>
+        <tr><td>4</td><td>89.6</td><td>83.0</td><td>＋1.5／＋9.0</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li>kNN と Transformer の勝ち負けは、データによって入れ替わる。5 通りとも、ばらばらに分けると正解率が上がった（リーク）</li>
+        <li>打つ瞬間を消すと大きく下がるのは、信号の大きい区間がなくなるため。注意の集まり方と矛盾しないが、大きく下がったことだけで「打つ瞬間で見分けた」とまでは言えない → 打つ前を消したときと比べる</li>
+        <li><strong>自分たちのパンチでは、どうなるか？</strong> 当てたのは人か、持ち方か</li>
+      </ul>
+<pre><span class="fn">cd</span> ~/AI_TD
+<span class="fn">git</span> fetch origin
+<span class="fn">git</span> checkout origin/main -- course2/day10 common
+<span class="fn">source</span> .venv/bin/activate
+<span class="fn">code</span> course2/day10/opt_punch.ipynb</pre>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:12rem">提出（一人ずつ）</th><th>中身</th></tr>
+        <tr><td><code>opt_punch.ipynb</code></td><td>実行結果・予測・考察が残ったもの（(0) にチームのメンバーの学籍番号）</td></tr>
+        <tr><td><code>c2_d10_opt_slide.pdf</code></td><td>スライド 1 枚：(1) の波形の図・(5) の注意の図・(6) の表と、自分の判断を 1 行</td></tr>
+      </table>
+      <p style="font-size:0.82rem;color:#999;margin-top:0.3rem">例のデータで出しても、自分たちの記録で出しても、評価は同じ。</p>
+      <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=56510" target="_blank" rel="noopener" style="color:#4FC3F7">「第10回 オプション課題 提出（任意）」</a>へ（標準課題とは別。期限：12/15（火）13:10）</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>AIテクノロジデザインⅡ ─ 2026年度4学期 ─ 第10回</div>
+    <div style="margin-top:0.5rem;font-size:0.8rem;color:#666">&copy;2026 Ryota Nakamura.</div>
+  </div>
+</footer>
+
+<!-- ============ SCRIPTS ============ -->
+<script>
+// Copy button for pre blocks
+document.querySelectorAll('pre').forEach(function(pre) {
+  var btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'コピー';
+  btn.addEventListener('click', function() {
+    // ボタン自身の文字（「コピー」）を含めないよう，ボタンを除いた複製から本文を取る
+    var clone = pre.cloneNode(true);
+    clone.querySelectorAll('.copy-btn').forEach(function(b) { b.remove(); });
+    var code = clone.textContent.replace(/^(Python|JavaScript|HTML|Bash|JSON|Terminal|Directory Tree|\.zshrc|Notion テンプレート)( ── [^\n]+)?\n/, '');
+    navigator.clipboard.writeText(code).then(function() {
+      btn.textContent = 'コピーしました';
+      btn.classList.add('copied');
+      setTimeout(function() {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  });
+  pre.appendChild(btn);
+});
+
+// Click-to-copy on inline code elements
+document.querySelectorAll(':not(pre) > code').forEach(function(code) {
+  code.title = 'クリックでコピー';
+  code.addEventListener('click', function() {
+    navigator.clipboard.writeText(code.textContent).then(function() {
+      code.classList.add('copied');
+      setTimeout(function() {
+        code.classList.remove('copied');
+      }, 1500);
+    });
+  });
+});
+// Ⅱ第10回のアニメーション（画面に入ると再生．「▶ もう一度」で最初から）
+// 数値は common/c2attn.py の例文「ねこ が さかな を たべた」から計算した値
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var C = {blue: '#4FC3F7', gold: '#FFB800', green: '#81C784', red: '#FF6B6B', purple: '#B388FF', gray: '#888',
+           ink: '#eee', sub: '#bbb', box: '#1c1c1c', dark: '#262626'};
+  var WORDS = ['ねこ', 'が', 'さかな', 'を', 'たべた'];
+  var DIM = [{n: '動物', c: '#4DB6AC'}, {n: '食べ物', c: '#FF8A65'}, {n: 'つなぎ', c: '#9E9E9E'}, {n: '動作', c: '#B388FF'}];
+  var WDIM = [0, 2, 1, 2, 3];   // 各単語の中身 V（1 つだけ 1）
+  // 問5 の注意 A ＝ softmax(QKᵀ/√4)
+  var A = [[0.18, 0.16, 0.18, 0.16, 0.33], [0.35, 0.16, 0.16, 0.16, 0.16], [0.18, 0.16, 0.18, 0.16, 0.33],
+           [0.16, 0.16, 0.35, 0.16, 0.16], [0.29, 0.14, 0.29, 0.14, 0.14]];
+  // 問8 のマスク付き（同じ Q・K に先を見ないマスク）
+  var AM = [[1, 0, 0, 0, 0], [0.68, 0.32, 0, 0, 0], [0.35, 0.30, 0.35, 0, 0], [0.20, 0.20, 0.41, 0.20, 0], [0.29, 0.14, 0.29, 0.14, 0.14]];
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(s, attrs, parent) {
+    var e = el('text', Object.assign({fill: C.ink, 'font-size': 13, 'text-anchor': 'middle'}, attrs), parent);
+    e.textContent = s;
+    return e;
+  }
+  function move(e, x, y, ms, scale) {
+    e.style.transition = 'transform ' + (ms || 600) + 'ms ease, opacity 400ms';
+    e.style.transform = 'translate(' + x + 'px,' + y + 'px)' + (scale ? ' scale(' + scale + ')' : '');
+  }
+  function fade(e, o, ms) {
+    e.style.transition = 'opacity ' + (ms || 400) + 'ms';
+    e.style.opacity = o;
+  }
+  function grow(e, attr, to, ms) {   // 棒の長さ（width / height）をなめらかに変える
+    e.style.transition = attr + ' ' + (ms || 600) + 'ms ease, y ' + (ms || 600) + 'ms ease';
+    e.style[attr] = to + 'px';
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function hidden(e) { e.style.opacity = 0; return e; }
+
+  function setup(id, run) {
+    var svg = document.getElementById(id);
+    if (!svg) return;
+    var token = 0;
+    function play() {
+      var my = ++token;
+      svg.innerHTML = '';
+      run(svg, function () { return my === token; });
+    }
+    var btn = document.querySelector('[data-replay="' + id + '"]');
+    if (btn) btn.addEventListener('click', play);
+    new IntersectionObserver(function (es, ob) {
+      if (es[0].isIntersecting) { play(); ob.disconnect(); }
+    }, {threshold: 0.4}).observe(svg);
+  }
+  function arrowDef(svg, id, color) {
+    var defs = el('defs', {}, svg);
+    var m = el('marker', {id: id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto'}, defs);
+    el('path', {d: 'M0 0 L8 4 L0 8 Z', fill: color}, m);
+    return defs;
+  }
+  function wordBox(g, x, y, w, label, color) {
+    el('rect', {x: x - w / 2, y: y - 16, width: w, height: 30, rx: 7, fill: C.box, stroke: color || C.gray, 'stroke-width': 2}, g);
+    return txt(label, {x: x, y: y + 4, 'font-size': 14}, g);
+  }
+  function heat(v) {   // 0〜1 → 青→赤（注意マップと同じ向き）
+    var h = 240 - 240 * Math.min(1, Math.max(0, v));
+    return 'hsl(' + h + ',85%,55%)';
+  }
+
+  // 犬の絵（DINOv2 に入れる写真のかわり）
+  function dog(g, x, y, s) {
+    el('rect', {x: x, y: y, width: s, height: s, fill: '#2f3b47'}, g);
+    el('rect', {x: x, y: y + s * 0.7, width: s, height: s * 0.3, fill: '#4a5a3a'}, g);
+    el('circle', {cx: x + s * 0.85, cy: y + s * 0.14, r: s * 0.07, fill: '#ffd54f', opacity: 0.85}, g);
+    el('ellipse', {cx: x + s * 0.5, cy: y + s * 0.66, rx: s * 0.24, ry: s * 0.14, fill: '#b5813f'}, g);
+    el('rect', {x: x + s * 0.32, y: y + s * 0.7, width: s * 0.06, height: s * 0.16, fill: '#9c6d33'}, g);
+    el('rect', {x: x + s * 0.6, y: y + s * 0.7, width: s * 0.06, height: s * 0.16, fill: '#9c6d33'}, g);
+    el('circle', {cx: x + s * 0.5, cy: y + s * 0.44, r: s * 0.15, fill: '#c8914a'}, g);
+    el('ellipse', {cx: x + s * 0.37, cy: y + s * 0.44, rx: s * 0.05, ry: s * 0.11, fill: '#7a5225'}, g);
+    el('ellipse', {cx: x + s * 0.63, cy: y + s * 0.44, rx: s * 0.05, ry: s * 0.11, fill: '#7a5225'}, g);
+    el('circle', {cx: x + s * 0.45, cy: y + s * 0.41, r: s * 0.018, fill: '#111'}, g);
+    el('circle', {cx: x + s * 0.55, cy: y + s * 0.41, r: s * 0.018, fill: '#111'}, g);
+    el('ellipse', {cx: x + s * 0.5, cy: y + s * 0.5, rx: s * 0.035, ry: s * 0.025, fill: '#111'}, g);
+  }
+  // CLS の注意（例）：犬の顔に集まり，背景にぽつんと 1 か所
+  function dogAttention(n) {
+    var a = [], sum = 0;
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var dx = (c + 0.5) / n - 0.5, dy = (r + 0.5) / n - 0.45;
+      var v = Math.exp(-(dx * dx + dy * dy) / 0.012) + 0.6 * Math.exp(-(dx * dx + (dy - 0.2) * (dy - 0.2)) / 0.02);
+      if (n > 8 && r === 2 && c === 2) v += 0.9;   // 背景の何もない所にぽつんと（細かい図だけ）
+      a.push(v); sum += v;
+    }
+    var mx = Math.max.apply(null, a);
+    return a.map(function (v) { return v / mx; });
+  }
+
+  // ---------------- 1. 注意の 3 ステップ（問1〜3）
+  setup('w10-attn', async function (svg, alive) {
+    arrowDef(svg, 'w10m1', C.gray);
+    var Y0 = 92, DY = 36, X0 = 70;
+    var SC = [1.5, 0, 1.5, 0, 0], W = [0.37463, 0.08358, 0.37463, 0.08358, 0.08358];   // exp(1.5)/(2exp(1.5)+3)
+    txt('注意の計算 ―「たべた」は、文のだれを見るか（演習1 問1〜3 の数値）', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    var heads = [txt('① 相性 ＝ 内積 q・k', {x: 250, y: 60, fill: C.gold, 'font-size': 12}, svg),
+                 txt('② 重み ＝ softmax（合計 1）', {x: 455, y: 60, fill: C.blue, 'font-size': 12}, svg),
+                 txt('③ 重み × 中身 V を足す', {x: 735, y: 60, fill: C.green, 'font-size': 12}, svg)];
+    heads.forEach(hidden);
+    var rows = WORDS.map(function (w, i) {
+      var g = el('g', {}, svg);
+      wordBox(g, X0, Y0 + i * DY, 70, w, i === 4 ? C.red : DIM[WDIM[i]].c);
+      return g;
+    });
+    var cap = txt('', {x: 450, y: 300, 'font-size': 14}, svg);
+    var q = el('g', {}, svg);
+    el('rect', {x: 10, y: Y0 + 4 * DY + 22, width: 130, height: 24, rx: 12, fill: '#3a1515', stroke: C.red}, q);
+    txt('q：だれが？なにを？', {x: 75, y: Y0 + 4 * DY + 38, 'font-size': 11, fill: C.red}, q);
+    hidden(q);
+    cap.textContent = '「たべた」が、文の全員に問いかける（q ＝ 動物 1.5・食べ物 1.5 を探す）';
+    await sleep(500); if (!alive()) return;
+    fade(q, 1);
+    await sleep(900); if (!alive()) return;
+    // ① 内積
+    fade(heads[0], 1);
+    cap.textContent = '① 問いかけ q と、各単語の札 k の内積 ＝ 相性（合う所が大きい）';
+    var bars = [];
+    for (var i = 0; i < 5 && alive(); i++) {
+      var y = Y0 + i * DY;
+      var ln = el('path', {d: 'M112 ' + (Y0 + 4 * DY) + ' C 150 ' + (Y0 + 4 * DY) + ', 90 ' + y + ', 108 ' + y, fill: 'none', stroke: C.red, 'stroke-width': 1.5, opacity: 0.7}, svg);
+      var b = el('rect', {x: 200, y: y - 9, width: 0, height: 18, fill: C.gold, opacity: 0.85}, svg);
+      await sleep(30);
+      grow(b, 'width', SC[i] * 60, 500);
+      var t = hidden(txt(SC[i].toFixed(1), {x: 210 + SC[i] * 60, y: y + 5, 'text-anchor': 'start', fill: C.gold}, svg));
+      setTimeout(function (e) { fade(e, 1); }.bind(null, t), 400);
+      setTimeout(function (e) { fade(e, 0, 800); }.bind(null, ln), 900);
+      bars.push(b);
+      await sleep(450);
+    }
+    if (!alive()) return;
+    await sleep(900); if (!alive()) return;
+    // ② softmax
+    fade(heads[1], 1);
+    cap.textContent = '② softmax：exp をとって合計で割る → 全部足すと 1 の「重み」。0.0 の単語も少しは見る';
+    el('path', {d: 'M330 172 H372', stroke: C.gray, 'stroke-width': 2, 'marker-end': 'url(#w10m1)'}, svg);
+    for (i = 0; i < 5 && alive(); i++) {
+      y = Y0 + i * DY;
+      b = el('rect', {x: 390, y: y - 9, width: 0, height: 18, fill: C.blue, opacity: 0.85}, svg);
+      await sleep(30);
+      grow(b, 'width', W[i] * 200, 600);
+      t = hidden(txt(W[i].toFixed(3), {x: 398 + W[i] * 200, y: y + 5, 'text-anchor': 'start', fill: C.blue}, svg));
+      setTimeout(function (e) { fade(e, 1); }.bind(null, t), 500);
+      await sleep(250);
+    }
+    var tot = hidden(txt('合計 1.000', {x: 455, y: Y0 + 5 * DY - 6, fill: C.sub, 'font-size': 12}, svg));
+    await sleep(500); fade(tot, 1);
+    await sleep(1300); if (!alive()) return;
+    // ③ 中身を流し込む
+    fade(heads[2], 1);
+    cap.textContent = '③ 各単語の中身 V を、重みのぶんだけ「たべた」に流し込む';
+    el('path', {d: 'M545 172 H595', stroke: C.gray, 'stroke-width': 2, 'marker-end': 'url(#w10m1)'}, svg);
+    el('rect', {x: 610, y: 80, width: 255, height: 160, rx: 10, fill: '#14231a', stroke: C.green}, svg);
+    txt('「たべた」の新しいベクトル', {x: 737, y: 104, fill: C.green, 'font-size': 13, 'font-weight': 700}, svg);
+    var acc = [0, 0, 0, 0], rb = [], rt = [];
+    DIM.forEach(function (d, k) {
+      var yy = 130 + k * 28;
+      txt(d.n, {x: 630, y: yy + 5, 'text-anchor': 'start', 'font-size': 12}, svg);
+      rb.push(el('rect', {x: 690, y: yy - 7, width: 0, height: 14, fill: d.c}, svg));
+      rt.push(txt('0', {x: 696, y: yy + 5, 'text-anchor': 'start', 'font-size': 12, fill: C.sub}, svg));
+    });
+    for (i = 0; i < 5 && alive(); i++) {
+      var k2 = WDIM[i];
+      var dot = el('circle', {cx: X0 + 40, cy: Y0 + i * DY, r: 4 + W[i] * 20, fill: DIM[k2].c}, svg);
+      await sleep(30);
+      move(dot, 650 - X0 - 40, 130 + k2 * 28 - (Y0 + i * DY), 900);
+      fade(dot, 0, 900);
+      await sleep(850);
+      acc[k2] += W[i];
+      grow(rb[k2], 'width', acc[k2] * 300, 400);
+      rt[k2].setAttribute('x', 696 + acc[k2] * 300);
+      rt[k2].textContent = acc[k2].toFixed(3);
+    }
+    if (!alive()) return;
+    cap.textContent = '「たべた」に「だれが（動物）」「なにを（食べ物）」の情報が入った';
+    await sleep(1400); if (!alive()) return;
+    txt('全部の単語でいっぺんに：Attention(Q, K, V) ＝ softmax(QKᵀ / √d) V（問5）', {x: 450, y: 325, fill: C.gold, 'font-size': 14, 'font-weight': 700}, svg);
+  });
+
+  // ---------------- 2. √d で割る（問4）
+  setup('w10-sqrt', async function (svg, alive) {
+    var D = [4, 16, 64, 256];
+    // 乱数の q・k（6 語）で 4000 回試した平均．重みを大きい順に並べた（1 位〜6 位）
+    var RAW = [[0.57, 0.21, 0.11, 0.06, 0.03, 0.02], [0.78, 0.15, 0.05, 0.01, 0, 0], [0.89, 0.09, 0.02, 0, 0, 0], [0.94, 0.05, 0, 0, 0, 0]];
+    var DIV = [[0.40, 0.22, 0.15, 0.11, 0.08, 0.05], [0.42, 0.22, 0.15, 0.10, 0.07, 0.04], [0.42, 0.23, 0.15, 0.10, 0.07, 0.04], [0.42, 0.23, 0.15, 0.10, 0.07, 0.04]];
+    var SPREAD = ['±2', '±4', '±8', '±16'];
+    var BASE = 220, H = 150;
+    var title = txt('', {x: 450, y: 30, 'font-size': 16, 'font-weight': 700, fill: C.gold}, svg);
+    var spread = txt('', {x: 450, y: 52, 'font-size': 12, fill: C.sub}, svg);
+    function panel(x0, label, color) {
+      txt(label, {x: x0 + 165, y: 80, 'font-size': 14, 'font-weight': 700, fill: color}, svg);
+      el('line', {x1: x0, y1: BASE, x2: x0 + 330, y2: BASE, stroke: C.gray}, svg);
+      el('line', {x1: x0, y1: BASE - H, x2: x0 + 330, y2: BASE - H, stroke: '#333', 'stroke-dasharray': '4 4'}, svg);
+      txt('100%', {x: x0 - 6, y: BASE - H + 4, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, svg);
+      var bs = [], ts = [];
+      for (var i = 0; i < 6; i++) {
+        bs.push(el('rect', {x: x0 + 15 + i * 53, y: BASE, width: 36, height: 0, fill: color, opacity: 0.85}, svg));
+        ts.push(txt('', {x: x0 + 33 + i * 53, y: BASE - 6, 'font-size': 11, fill: color}, svg));
+        txt((i + 1) + ' 位', {x: x0 + 33 + i * 53, y: BASE + 16, 'font-size': 10, fill: C.sub}, svg);
+      }
+      return {bs: bs, ts: ts};
+    }
+    var L = panel(60, 'softmax(q・k)　割らない', C.red);
+    var R = panel(510, 'softmax(q・k / √d)　√d で割る', C.green);
+    var cap = txt('', {x: 450, y: 270, 'font-size': 14}, svg);
+    function show(p, v) {
+      v.forEach(function (w, i) {
+        var h = w * H;
+        p.bs[i].style.transition = 'height 700ms ease, y 700ms ease';
+        p.bs[i].setAttribute('y', BASE - h); p.bs[i].setAttribute('height', h);
+        p.ts[i].setAttribute('y', BASE - h - 5);
+        p.ts[i].textContent = Math.round(w * 100) + '%';
+      });
+    }
+    while (alive()) {
+      for (var j = 0; j < D.length && alive(); j++) {
+        title.textContent = '1 単語の数の個数 d ＝ ' + D[j] + '（√d ＝ ' + Math.sqrt(D[j]) + '）';
+        spread.textContent = '内積のばらつき（SD）：' + SPREAD[j] + '（＝√d。d が大きいほど広がる）。4000 回の平均、重みの大きい順';
+        show(L, RAW[j]); show(R, DIV[j]);
+        cap.textContent = '割らないと 1 位に ' + Math.round(RAW[j][0] * 100) + '% 集中（d が大きいほど強い）→ 重みがほとんど動かず学習が進まない。割ると d によらず同じ散らばり';
+        await sleep(2600);
+      }
+      await sleep(800);
+    }
+  });
+
+  // ---------------- 3. 行列でいっぺんに（問5）
+  setup('w10-mat', async function (svg, alive) {
+    var X0 = 150, Y0 = 76, S = 46;
+    txt('QKᵀ / √d → 行ごとに softmax ＝ 5 × 5 の注意の表', {x: 270, y: 24, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('見られる側（K）', {x: X0 + S * 2.5, y: 48, 'font-size': 11, fill: C.sub}, svg);
+    txt('見る側（Q）', {x: 30, y: Y0 + S * 2.5, 'font-size': 11, fill: C.sub, transform: 'rotate(-90 30 ' + (Y0 + S * 2.5) + ')'}, svg);
+    WORDS.forEach(function (w, i) {
+      txt(w, {x: X0 + i * S + S / 2, y: Y0 - 4, 'font-size': 12}, svg);
+      txt(w, {x: X0 - 8, y: Y0 + i * S + S / 2 + 4, 'text-anchor': 'end', 'font-size': 12}, svg);
+    });
+    var cells = [];
+    for (var r = 0; r < 5; r++) {
+      cells.push([]);
+      for (var c = 0; c < 5; c++) {
+        el('rect', {x: X0 + c * S, y: Y0 + r * S, width: S - 2, height: S - 2, rx: 3, fill: C.dark}, svg);
+        var f = hidden(el('rect', {x: X0 + c * S, y: Y0 + r * S, width: S - 2, height: S - 2, rx: 3, fill: C.blue}, svg));
+        var t = hidden(txt(A[r][c].toFixed(2), {x: X0 + c * S + S / 2 - 1, y: Y0 + r * S + S / 2 + 4, 'font-size': 11}, svg));
+        cells[r].push({f: f, t: t});
+      }
+    }
+    var hl = hidden(el('rect', {x: X0 - 3, y: Y0 - 2, width: S * 5 + 4, height: S + 2, rx: 5, fill: 'none', stroke: C.gold, 'stroke-width': 2.5}, svg));
+    var sum = txt('', {x: X0 + S * 5 + 12, y: Y0 + S / 2 + 4, 'text-anchor': 'start', fill: C.gold, 'font-size': 12}, svg);
+    var cap = txt('', {x: 450, y: 330, 'font-size': 14}, svg);
+    var EXPL = ['「ねこ」は動作を探す → たべた', '「が」は前の名詞を探す → ねこ', '「さかな」も動作を探す → たべた', '「を」は食べ物を探す → さかな', '「たべた」は だれが・なにを → ねこ・さかな'];
+    fade(hl, 1);
+    for (r = 0; r < 5 && alive(); r++) {
+      hl.style.transition = 'transform 400ms ease';
+      hl.style.transform = 'translate(0px,' + r * S + 'px)';
+      sum.setAttribute('y', Y0 + r * S + S / 2 + 4);
+      sum.textContent = '合計 1';
+      cap.textContent = '1 行 ＝ 1 語ぶんの重み。' + EXPL[r];
+      for (c = 0; c < 5; c++) {
+        cells[r][c].f.style.transition = 'opacity 400ms';
+        cells[r][c].f.style.opacity = Math.min(1, A[r][c] * 2.6);
+        fade(cells[r][c].t, 1);
+        await sleep(110);
+      }
+      await sleep(1300);
+    }
+    if (!alive()) return;
+    fade(hl, 0); sum.textContent = '';
+    // × V → 出力
+    var defs = arrowDef(svg, 'w10m3', C.gray);
+    el('path', {d: 'M' + (X0 + S * 5 + 10) + ' ' + (Y0 + S * 2.5) + ' H' + (X0 + S * 5 + 70), stroke: C.gray, 'stroke-width': 2, 'marker-end': 'url(#w10m3)'}, svg);
+    txt('× V', {x: X0 + S * 5 + 40, y: Y0 + S * 2.5 - 10, fill: C.green, 'font-size': 14, 'font-weight': 700}, svg);
+    var OX = 500;
+    txt('5 語ぶんの新しいベクトル（出力）', {x: OX + 120, y: 48, 'font-size': 12, fill: C.green}, svg);
+    DIM.forEach(function (d, k) { txt(d.n, {x: OX + 30 + k * 60, y: Y0 - 4, 'font-size': 11, fill: d.c}, svg); });
+    for (r = 0; r < 5 && alive(); r++) {
+      var y = [A[r][0], A[r][2], A[r][1] + A[r][3], A[r][4]];
+      txt(WORDS[r], {x: OX, y: Y0 + r * S + S / 2 + 4, 'text-anchor': 'end', 'font-size': 12}, svg);
+      y.forEach(function (v, k) {
+        var b = el('rect', {x: OX + 10 + k * 60, y: Y0 + r * S + 10, width: 0, height: S - 22, fill: DIM[k].c}, svg);
+        setTimeout(function () { grow(b, 'width', v * 120, 500); }, 30);
+      });
+      await sleep(250);
+    }
+    if (!alive()) return;
+    cap.textContent = '';
+    await sleep(600); if (!alive()) return;
+    var ok = el('g', {}, svg);
+    el('rect', {x: 250, y: 312, width: 400, height: 30, rx: 15, fill: '#14231a', stroke: C.green}, ok);
+    txt('✔ PyTorch の公式 F.scaled_dot_product_attention と一致', {x: 450, y: 332, fill: C.green, 'font-size': 13}, ok);
+    hidden(ok); await sleep(30); fade(ok, 1);
+  });
+
+  // ---------------- 4. 語順を入れ替える（問6）
+  setup('w10-order', async function (svg, alive) {
+    var GAP = 150, X0 = 150, YW = 80;
+    txt('語順を入れ替えると？', {x: 450, y: 30, 'font-size': 15, 'font-weight': 700}, svg);
+    var items = WORDS.map(function (w, i) {
+      var g = el('g', {}, svg);
+      wordBox(g, X0 + i * GAP, YW, 80, w, DIM[WDIM[i]].c);
+      var y = [A[i][0], A[i][2], A[i][1] + A[i][3], A[i][4]];
+      y.forEach(function (v, k) {
+        el('rect', {x: X0 + i * GAP - 36 + k * 19, y: YW + 90 - v * 120, width: 15, height: v * 120, fill: DIM[k].c}, g);
+      });
+      el('line', {x1: X0 + i * GAP - 40, y1: YW + 90, x2: X0 + i * GAP + 40, y2: YW + 90, stroke: C.gray}, g);
+      return g;
+    });
+    txt('↓ 注意を通した出力（各語の 4 つの数）', {x: 450, y: YW + 112, 'font-size': 11, fill: C.sub}, svg);
+    var cap = txt('「ねこ が さかな を たべた」', {x: 450, y: 245, 'font-size': 15}, svg);
+    var cap2 = txt('', {x: 450, y: 272, 'font-size': 13, fill: C.gold}, svg);
+    var pos = [];
+    while (alive()) {
+      await sleep(1800); if (!alive()) return;
+      cap.textContent = '逆順「たべた を さかな が ねこ」にすると…';
+      items.forEach(function (g, i) { move(g, (4 - 2 * i) * GAP, 0, 1200); });
+      await sleep(1800); if (!alive()) return;
+      cap2.textContent = '各語の出力は同じ。並び順が変わっただけ → 注意だけでは語順が分からない';
+      await sleep(2600); if (!alive()) return;
+      cap.textContent = '順番を区別するため、入力に「何番目か」（位置の情報）を足しておく';
+      pos.forEach(function (p) { p.remove(); });
+      pos = [];
+      items.forEach(function (g, i) { move(g, 0, 0, 1000); });
+      await sleep(1000);
+      for (var i = 0; i < 5; i++) {
+        var p = el('g', {}, svg);
+        el('circle', {cx: X0 + i * GAP + 46, cy: YW - 20, r: 11, fill: C.gold}, p);
+        txt(String(i + 1), {x: X0 + i * GAP + 46, y: YW - 16, 'font-size': 12, fill: '#000', 'font-weight': 700}, p);
+        pos.push(p);
+      }
+      cap2.textContent = 'ViT・DINOv2 も、パッチの位置（何行何列か）を足してから注意を計算する';
+      await sleep(3500); if (!alive()) return;
+      pos.forEach(function (p) { p.remove(); }); pos = [];
+      cap.textContent = '「ねこ が さかな を たべた」'; cap2.textContent = '';
+    }
+  });
+
+  // ---------------- 5. マスク：先を見ない（問8）
+  setup('w10-mask', async function (svg, alive) {
+    var X0 = 80, GAP = 90, YW = 200, MX = 590, MY = 60, S = 44;
+    txt('文章を作る AI は、左から 1 語ずつ書く', {x: 260, y: 30, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('重み（右上は −∞ → 0）', {x: MX + S * 2.5, y: 30, 'font-size': 13, fill: C.sub}, svg);
+    txt('値は問5 の Q・K にマスクをかけた例（問8 のノートブックとは値が違う）', {x: MX + S * 2.5, y: 42, 'font-size': 10, fill: C.sub}, svg);
+    WORDS.forEach(function (w, i) {
+      txt(w, {x: MX + i * S + S / 2, y: MY - 6, 'font-size': 11}, svg);
+      txt(w, {x: MX - 6, y: MY + i * S + S / 2 + 4, 'text-anchor': 'end', 'font-size': 11}, svg);
+    });
+    var cells = [];
+    for (var r = 0; r < 5; r++) {
+      cells.push([]);
+      for (var c = 0; c < 5; c++) {
+        el('rect', {x: MX + c * S, y: MY + r * S, width: S - 2, height: S - 2, rx: 3, fill: C.dark}, svg);
+        var f = hidden(el('rect', {x: MX + c * S, y: MY + r * S, width: S - 2, height: S - 2, rx: 3, fill: c > r ? '#3a1515' : C.blue}, svg));
+        var t = hidden(txt(c > r ? '0' : AM[r][c].toFixed(2), {x: MX + c * S + S / 2 - 1, y: MY + r * S + S / 2 + 4, 'font-size': 11, fill: c > r ? C.red : C.ink}, svg));
+        cells[r].push({f: f, t: t});
+      }
+    }
+    var slots = WORDS.map(function (w, i) {
+      var g = el('g', {}, svg);
+      el('rect', {x: X0 + i * GAP - 36, y: YW - 16, width: 72, height: 30, rx: 7, fill: C.box, stroke: '#444', 'stroke-dasharray': '4 3'}, g);
+      var t = txt('？', {x: X0 + i * GAP, y: YW + 4, 'font-size': 14, fill: '#555'}, g);
+      return {g: g, t: t};
+    });
+    var cap = txt('', {x: 260, y: 300, 'font-size': 13}, svg);
+    var arcs = el('g', {}, svg);
+    for (var n = 0; n < 5 && alive(); n++) {
+      slots[n].t.textContent = WORDS[n];
+      slots[n].t.setAttribute('fill', C.ink);
+      slots[n].g.firstChild.setAttribute('stroke', C.gold);
+      slots[n].g.firstChild.removeAttribute('stroke-dasharray');
+      cap.textContent = n === 0 ? '1 語目「ねこ」：見られるのは自分だけ → 重み 1.00'
+        : (n + 1) + ' 語目「' + WORDS[n] + '」：前の ' + n + ' 語と自分だけを見る。後ろはまだない';
+      arcs.innerHTML = '';
+      for (var j = 0; j <= n; j++) {
+        var xa = X0 + n * GAP, xb = X0 + j * GAP;
+        var d = j === n ? 'M' + (xa - 10) + ' ' + (YW - 16) + ' q 10 -30 20 0'
+          : 'M' + xa + ' ' + (YW - 16) + ' Q' + (xa + xb) / 2 + ' ' + (YW - 30 - (xa - xb) * 0.35) + ' ' + xb + ' ' + (YW - 16);
+        el('path', {d: d, fill: 'none', stroke: C.blue, 'stroke-width': 1 + AM[n][j] * 6, opacity: 0.8}, arcs);
+      }
+      for (c = 0; c < 5; c++) {
+        cells[n][c].f.style.transition = 'opacity 400ms';
+        cells[n][c].f.style.opacity = c > n ? 1 : Math.min(1, AM[n][c] * 1.6);
+        fade(cells[n][c].t, 1);
+      }
+      await sleep(1900);
+    }
+    if (!alive()) return;
+    arcs.innerHTML = '';
+    cap.textContent = '書くときは後ろを見ない ＝ 右上を −∞ にして softmax → 0（ChatGPT など）';
+    var note = txt('画像の Transformer（DINOv2）はマスクなし：全部のパッチが互いを見る', {x: 260, y: 326, 'font-size': 12, fill: C.sub}, svg);
+    hidden(note); await sleep(800); fade(note, 1);
+  });
+
+  // ---------------- 6. マルチヘッド（問9）
+  setup('w10-heads', async function (svg, alive) {
+    var X0 = 120, GAP = 120, YW = 170;
+    txt('マルチヘッド：何人もで、別々の見方をする（例）', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    WORDS.forEach(function (w, i) { wordBox(svg, X0 + i * GAP, YW, 80, w, DIM[WDIM[i]].c); });
+    var H0 = [[4, 0, 0.45], [4, 2, 0.45]], H1 = [[1, 0, 0.7], [3, 2, 0.7]];
+    function arcs(list, up, color) {
+      var g = el('g', {}, svg);
+      list.forEach(function (a) {
+        var xa = X0 + a[0] * GAP, xb = X0 + a[1] * GAP, yy = up ? YW - 18 : YW + 16;
+        var cy = up ? yy - 35 - Math.abs(xa - xb) * 0.25 : yy + 35 + Math.abs(xa - xb) * 0.25;
+        el('path', {d: 'M' + xa + ' ' + yy + ' Q' + (xa + xb) / 2 + ' ' + cy + ' ' + xb + ' ' + yy, fill: 'none', stroke: color, 'stroke-width': 2 + a[2] * 5, opacity: 0.9}, g);
+      });
+      return hidden(g);
+    }
+    var a0 = arcs(H0, true, C.gold), a1 = arcs(H1, false, C.green);
+    var l0 = hidden(txt('ヘッド 0：たべた → 「だれが・なにを」', {x: 450, y: 56, fill: C.gold, 'font-size': 13}, svg));
+    var l1 = hidden(txt('ヘッド 1：が・を → 「すぐ前の名詞」', {x: 450, y: 262, fill: C.green, 'font-size': 13}, svg));
+    var cap = txt('', {x: 450, y: 300, 'font-size': 13}, svg);
+    await sleep(600); if (!alive()) return;
+    fade(a0, 1); fade(l0, 1);
+    await sleep(1500); if (!alive()) return;
+    fade(a1, 1); fade(l1, 1);
+    await sleep(1500); if (!alive()) return;
+    cap.textContent = '作り方：各語の Q・K・V の列を分けるだけ（8 列 → 4 列 × 2 ヘッド）。ヘッドごとに注意を計算し、出力を横につなぐ';
+    var row = el('g', {}, svg);
+    for (var k = 0; k < 8; k++) {
+      var r = el('rect', {x: 290 + k * 40, y: 315, width: 34, height: 22, rx: 3, fill: k < 4 ? C.gold : C.green, opacity: 0.85}, row);
+      r.style.transition = 'transform 800ms ease';
+    }
+    await sleep(1200); if (!alive()) return;
+    for (k = 4; k < 8; k++) row.children[k].style.transform = 'translate(20px,0px)';
+    txt('view(5, 2, 4).transpose(0, 1)', {x: 450, y: 358, 'font-size': 12, fill: C.sub, 'font-family': 'JetBrains Mono, monospace'}, svg);
+    await sleep(900); if (!alive()) return;
+    txt('DINOv2：384 列 → 64 列 × 6 ヘッド', {x: 450, y: 380, 'font-size': 13, fill: C.blue, 'font-weight': 700}, svg);
+  });
+
+  // ---------------- 7. 写真 → 257 語 → 注意マップ（問10・11）
+  setup('w10-patch', async function (svg, alive) {
+    var N = 16, S = 208, P = S / N, PX = 40, PY = 60;
+    txt('写真を「単語」に切り、CLS の注意を写真に戻す', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    var defs = el('defs', {}, svg);
+    dog(svg, PX, PY, S);
+    var grid = hidden(el('g', {}, svg));
+    for (var i = 1; i < N; i++) {
+      el('line', {x1: PX + i * P, y1: PY, x2: PX + i * P, y2: PY + S, stroke: '#000', 'stroke-width': 0.8}, grid);
+      el('line', {x1: PX, y1: PY + i * P, x2: PX + S, y2: PY + i * P, stroke: '#000', 'stroke-width': 0.8}, grid);
+    }
+    var cap = txt('', {x: 450, y: 345, 'font-size': 14}, svg);
+    var sub = txt('', {x: 144, y: PY + S + 22, 'font-size': 12, fill: C.sub}, svg);
+    sub.textContent = '224 × 224 画素の写真';
+    await sleep(700); if (!alive()) return;
+    fade(grid, 1);
+    sub.textContent = '14 × 14 画素ずつ → 16 × 16 ＝ 256 枚';
+    cap.textContent = '① 写真を 14 × 14 画素の正方形（パッチ）に切る（問10）';
+    await sleep(1600); if (!alive()) return;
+    // ② 並べる
+    cap.textContent = '② パッチを 1 列に並べ、先頭に CLS（写真全体のまとめ役）を付ける ＝ 257 語の文';
+    var TX = 330, TY = 120, TS = 22, TG = 26;
+    var row = el('g', {}, svg);
+    var cls = el('g', {}, row);
+    el('rect', {x: TX, y: TY, width: TS, height: TS, rx: 3, fill: C.purple}, cls);
+    txt('CLS', {x: TX + TS / 2, y: TY - 6, 'font-size': 10, fill: C.purple}, cls);
+    hidden(cls); fade(cls, 1);
+    var picks = [0, 1, 2, 3, 100, 101, 102, 103, 117, 118, 119, 120, 133, 134, 135, 255];
+    for (var j = 0; j < picks.length && alive(); j++) {
+      var idx = picks[j], r = Math.floor(idx / N), c = idx % N;
+      var cp = el('clipPath', {id: 'w10c' + j}, defs);
+      el('rect', {x: PX + c * P, y: PY + r * P, width: P, height: P}, cp);
+      var g = el('g', {}, row), inner = el('g', {'clip-path': 'url(#w10c' + j + ')'}, g);
+      dog(inner, PX, PY, S);
+      g.style.transformOrigin = '0 0';
+      var tx = TX + (j + 1) * TG + (j >= 15 ? TG : 0), sc = TS / P;
+      await sleep(20);
+      g.style.transition = 'transform 700ms ease';
+      g.style.transform = 'translate(' + (tx - (PX + c * P) * sc) + 'px,' + (TY - (PY + r * P) * sc) + 'px) scale(' + sc + ')';
+      await sleep(110);
+    }
+    txt('…', {x: TX + 16 * TG + TS / 2, y: TY + 16, 'font-size': 16, fill: C.sub}, row);
+    txt('1 番 … 256 番のパッチ（全部で 257 語）', {x: TX + 8 * TG, y: TY - 14, 'font-size': 11, fill: C.sub}, row);
+    await sleep(1300); if (!alive()) return;
+    // ③ 注意
+    cap.textContent = '③ 12 層の注意で、CLS がパッチを見て情報を集める（第12層の A[:, 0, 1:]）';
+    var arcs = el('g', {}, row);
+    var att = dogAttention(N);
+    for (j = 0; j < 16 && alive(); j++) {
+      var xa = TX + TS / 2, xb = TX + (j + 1) * TG + (j >= 15 ? TG : 0) + TS / 2, w = att[picks[j]];
+      el('path', {d: 'M' + xa + ' ' + (TY + TS) + ' Q' + (xa + xb) / 2 + ' ' + (TY + TS + 30 + (xb - xa) * 0.12) + ' ' + xb + ' ' + (TY + TS),
+        fill: 'none', stroke: C.purple, 'stroke-width': 0.5 + w * 4, opacity: 0.3 + w * 0.7}, arcs);
+      await sleep(90);
+    }
+    await sleep(1400); if (!alive()) return;
+    // ④ 写真に戻す
+    cap.textContent = '④ CLS → 256 枚の重みを 16 × 16 に並べ直して写真に重ねる ＝ 注意マップ';
+    fade(row, 0, 600);
+    await sleep(600); if (!alive()) return;
+    var MXX = 520, MYY = 70, M = 208, MP = M / N;
+    dog(svg, MXX, MYY, M);
+    var hm = el('g', {}, svg);
+    for (i = 0; i < N * N; i++) {
+      r = Math.floor(i / N); c = i % N;
+      var cell = el('rect', {x: MXX + c * MP, y: MYY + r * MP, width: MP, height: MP, fill: heat(att[i]), opacity: 0}, hm);
+      cell.style.transition = 'opacity 500ms ' + (r * 40) + 'ms';
+    }
+    await sleep(50);
+    for (i = 0; i < N * N; i++) hm.children[i].style.opacity = 0.55;
+    txt('青＝ほとんど見ない　赤＝よく見る', {x: MXX + M / 2, y: MYY + M + 20, 'font-size': 11, fill: C.sub}, svg);
+    await sleep(2000); if (!alive()) return;
+    var ring = el('circle', {cx: MXX + 2.5 * MP, cy: MYY + 2.5 * MP, r: MP * 1.3, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '3 3'}, svg);
+    hidden(ring); fade(ring, 1);
+    var note = txt('背景にぽつんと赤い所 → 色の目盛りは図ごとに違い、小さな差も赤く見える。赤い点ひとつで「背景を見た」と決めない', {x: 450, y: 370, 'font-size': 12, fill: C.gold}, svg);
+    hidden(note); fade(note, 1);
+  });
+
+  // ---------------- 8. ぼかして確かめる（(13)）
+  setup('w10-blur', async function (svg, alive) {
+    var S = 116, Y = 70, XS = [20, 150, 280, 410], N = 4, CS = S / N;
+    var NAMES = ['そのまま', '全体', '注意の上位 1/4', 'ランダムな 1/4'];
+    // 例（犬 3 種・テスト（評価）用 60 枚・5 シード）の (13) の表
+    var ACC = [79.7, 51.3, 78.0, 80.0], DIFF = ['', '−28.3', '−1.7', '+0.3'], RATIO = ['', '4.4', '0.4', '0.1'];
+    var att = dogAttention(N), order = att.map(function (v, i) { return i; }).sort(function (a, b) { return att[b] - att[a]; });
+    var HIDE = [[], null, order.slice(0, 4), [0, 7, 9, 14]];
+    txt('注意を向けた所は、本当に分類に使われているか ― 同じ面積を見えなくして測る', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('点線の枠 ＝ ぼかした所', {x: 280, y: 58, 'font-size': 11, fill: C.sub}, svg);
+    var defs = el('defs', {}, svg);
+    var f = el('filter', {id: 'w10blur', x: '-10%', y: '-10%', width: '120%', height: '120%'}, defs);
+    el('feGaussianBlur', {stdDeviation: 6}, f);
+    XS.forEach(function (x, k) {
+      var cpA = el('clipPath', {id: 'w10ca' + k}, defs);
+      el('rect', {x: x, y: Y, width: S, height: S}, cpA);
+      var base = el('g', {'clip-path': 'url(#w10ca' + k + ')'}, svg);
+      dog(el('g', k === 1 ? {filter: 'url(#w10blur)'} : {}, base), x, Y, S);
+      if (HIDE[k] && HIDE[k].length) {
+        var cp = el('clipPath', {id: 'w10cc' + k}, defs);
+        HIDE[k].forEach(function (c) { el('rect', {x: x + (c % N) * CS, y: Y + Math.floor(c / N) * CS, width: CS, height: CS}, cp); });
+        dog(el('g', {filter: 'url(#w10blur)'}, el('g', {'clip-path': 'url(#w10cc' + k + ')'}, svg)), x, Y, S);
+        HIDE[k].forEach(function (c) {
+          el('rect', {x: x + (c % N) * CS, y: Y + Math.floor(c / N) * CS, width: CS, height: CS, fill: 'none', stroke: '#fff', 'stroke-dasharray': '3 3'}, svg);
+        });
+      }
+      txt(NAMES[k], {x: x + S / 2, y: Y + S + 20, 'font-size': 12}, svg);
+    });
+    var cap = txt('', {x: 450, y: 300, 'font-size': 14}, svg);
+    var cap2 = txt('', {x: 450, y: 326, 'font-size': 13, fill: C.gold}, svg);
+    cap.textContent = '学習はぼかさない写真で。テスト（評価）用だけを 4 通りにして、5 シードで測る。上位とランダムは同じ面積';
+    await sleep(2400); if (!alive()) return;
+    cap.textContent = '予想：「注意の上位 1/4」をぼかすと、「ランダムな 1/4」より大きく下がる？';
+    await sleep(2200); if (!alive()) return;
+    var BX = 590, BY = 230, BH = 150, W = 72;
+    txt('正解率（%・例：犬 3 種）', {x: BX + 140, y: 56, 'font-size': 12, fill: C.sub}, svg);
+    el('line', {x1: BX, y1: BY, x2: BX + 290, y2: BY, stroke: C.gray}, svg);
+    function yOf(v) { return BY - v / 100 * BH; }
+    txt('0', {x: BX - 6, y: BY + 4, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, svg);
+    txt('100', {x: BX - 6, y: yOf(100) + 4, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, svg);
+    var COL = [C.gray, C.red, C.gold, C.blue];
+    for (var k = 0; k < 4 && alive(); k++) {
+      var bx = BX + 10 + k * W;
+      var b = el('rect', {x: bx, y: BY, width: 46, height: 0, fill: COL[k], opacity: 0.85}, svg);
+      await sleep(30);
+      b.style.transition = 'height 700ms ease, y 700ms ease';
+      b.setAttribute('y', yOf(ACC[k])); b.setAttribute('height', BY - yOf(ACC[k]));
+      txt(ACC[k].toFixed(1), {x: bx + 23, y: yOf(ACC[k]) - 6, 'font-size': 11}, svg);
+      txt(NAMES[k], {x: bx + 23, y: BY + 15, 'font-size': 9, fill: C.sub}, svg);
+      if (k) { txt(DIFF[k], {x: bx + 23, y: BY + 29, 'font-size': 10, fill: COL[k]}, svg); txt('差÷SD ' + RATIO[k], {x: bx + 23, y: BY + 42, 'font-size': 9, fill: COL[k]}, svg); }
+      await sleep(700);
+    }
+    if (!alive()) return;
+    cap.textContent = '例では、全体は −28.3（ぼかしは効いている）。上位 1/4 は −1.7、ランダムは +0.3（どちらも差÷SD 2 未満）';
+    await sleep(1400); if (!alive()) return;
+    cap2.textContent = '1/4 を消しても残りで足りた可能性がある → 「使っていない」とも言えない。自分の写真の (13) で確かめる';
+  });
+  // ---------------- 9. オプション課題：パンチ → 波形 → 10 語 → CLS の注意
+  setup('w10-punch', async function (svg, alive) {
+    // 例のデータ（A さん 45 発の平均・2 コマおき）の x 方向と，CLS の注意（%）
+    var XX = [-0.6, 0.2, 0.1, 0.2, 0.2, 0.2, 0.1, -0.4, -0.4, -0.5, -0.7, -0.7, -1.2, -2.1, -3.1, -3.2, -2.9, -1.8, 0.8, 3.6,
+      4.8, 4.4, 6.0, 10.9, 18.7, 22.8, 18.1, 8.2, -3.4, -13.8, -21.8, -22.5, -15.8, -9.0, -4.4, -1.9, -1.4, -1.5, -2.2, -2.1,
+      -2.1, -1.8, -1.6, -1.8, -1.2, -0.3, -0.4, -0.2, -0.1, -0.2];
+    var ATT = [5.5, 5.8, 6.1, 8.1, 22.9, 23.8, 10.8, 4.4, 4.6, 5.1];   // 計測を 1 つずつテストにした 15 モデルの平均
+    var WX = 300, WW = 560, WY = 110, K = 2.6;
+    txt('パンチを打ったのは誰？ ― スマートフォンの加速度を 10 語の文にする', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    // 人とスマートフォン
+    var body = el('g', {}, svg);
+    el('circle', {cx: 70, cy: 80, r: 16, fill: '#555'}, body);
+    el('line', {x1: 70, y1: 96, x2: 70, y2: 170, stroke: '#555', 'stroke-width': 8, 'stroke-linecap': 'round'}, body);
+    var arm = el('line', {x1: 70, y1: 115, x2: 115, y2: 125, stroke: '#777', 'stroke-width': 7, 'stroke-linecap': 'round'}, svg);
+    var phone = el('g', {}, svg);
+    el('rect', {x: 110, y: 112, width: 16, height: 28, rx: 3, fill: C.blue}, phone);
+    el('rect', {x: 112, y: 115, width: 12, height: 20, rx: 1, fill: '#123'}, phone);
+    el('line', {x1: 150, y1: 190, x2: 210, y2: 190, stroke: C.gold, 'stroke-width': 2, 'marker-end': 'url(#w10mp)'}, svg);
+    arrowDef(svg, 'w10mp', C.gold);
+    txt('打つ向き', {x: 180, y: 208, 'font-size': 11, fill: C.gold}, svg);
+    txt('ストラップを手首に・空中に打つ', {x: 110, y: 240, 'font-size': 11, fill: C.red}, svg);
+    // 波形の枠
+    el('line', {x1: WX, y1: WY, x2: WX + WW, y2: WY, stroke: '#333'}, svg);
+    txt('打つ向きの加速度（m/s²）', {x: WX - 8, y: 52, 'font-size': 11, fill: C.sub, 'text-anchor': 'start'}, svg);
+    var pts = XX.map(function (v, i) { return (WX + i * WW / (XX.length - 1)) + ',' + (WY - v * K); }).join(' ');
+    var line = el('polyline', {points: pts, fill: 'none', stroke: C.blue, 'stroke-width': 2.5}, svg);
+    var len = 2200;
+    line.style.strokeDasharray = len; line.style.strokeDashoffset = len;
+    var t0 = txt('打つ瞬間（加速度が最大）', {x: WX + WW / 2, y: 182, 'font-size': 11, fill: C.sub}, svg);
+    el('line', {x1: WX + WW / 2, y1: 40, x2: WX + WW / 2, y2: 172, stroke: '#555', 'stroke-dasharray': '3 3'}, svg);
+    var cap = txt('', {x: 450, y: 345, 'font-size': 14}, svg);
+    cap.textContent = '① スマートフォンを持ってストレート → 打つ瞬間をはさむ 1 秒（前後 0.5 秒）を切り出す';
+    await sleep(500); if (!alive()) return;
+    phone.style.transition = arm.style.transition = 'transform 260ms ease-in';
+    phone.style.transform = 'translate(110px,0px)';
+    arm.setAttribute('x2', 225); arm.style.transition = 'none';
+    line.style.transition = 'stroke-dashoffset 1600ms linear';
+    line.style.strokeDashoffset = 0;
+    await sleep(380); if (!alive()) return;
+    phone.style.transition = 'transform 500ms ease-out';
+    phone.style.transform = 'translate(0px,0px)'; arm.setAttribute('x2', 115);
+    await sleep(1600); if (!alive()) return;
+    txt('構えで少し引く → 打つ（＋の山）→ 止める（−の谷）', {x: WX + WW / 2, y: 200, 'font-size': 12, fill: C.blue}, svg);
+    await sleep(1600); if (!alive()) return;
+    // ② 10 語に切る
+    cap.textContent = '② 0.1 秒ずつ 10 個に切る ＝ 10 語（写真のパッチと同じ）。先頭に CLS を足す';
+    var TW = WW / 10, TY = 232, toks = [];
+    for (var i = 0; i < 10 && alive(); i++) {
+      if (i > 0) el('line', {x1: WX + i * TW, y1: 40, x2: WX + i * TW, y2: 172, stroke: C.gold, 'stroke-width': 1, opacity: 0.6}, svg);
+      var b = el('rect', {x: WX + i * TW + 6, y: TY, width: TW - 12, height: 26, rx: 5, fill: C.box, stroke: C.gold}, svg);
+      txt(((i * 10 - 50) / 100).toFixed(1), {x: WX + i * TW + TW / 2, y: TY + 17, 'font-size': 10, fill: C.sub}, svg);
+      toks.push(b);
+      await sleep(120);
+    }
+    var cls = el('rect', {x: WX - 52, y: TY, width: 40, height: 26, rx: 5, fill: C.purple}, svg);
+    txt('CLS', {x: WX - 32, y: TY + 17, 'font-size': 11, fill: '#000', 'font-weight': 700}, svg);
+    await sleep(1200); if (!alive()) return;
+    // ③ CLS の注意
+    cap.textContent = '③ 注意で CLS が各 0.1 秒をどれだけ見たか（例：A さん）→ 打つ瞬間の前後に集まる';
+    var mx = Math.max.apply(null, ATT);
+    for (i = 0; i < 10 && alive(); i++) {
+      var xb = WX + i * TW + TW / 2, xa = WX - 32;
+      el('path', {d: 'M' + xa + ' ' + (TY + 26) + ' Q' + (xa + xb) / 2 + ' ' + (TY + 40 + (xb - xa) * 0.03) + ' ' + xb + ' ' + (TY + 26),
+        fill: 'none', stroke: C.purple, 'stroke-width': 0.5 + ATT[i] / mx * 6, opacity: 0.25 + ATT[i] / mx * 0.75}, svg);
+      toks[i].setAttribute('fill', 'hsla(35,100%,50%,' + (ATT[i] / mx * 0.85) + ')');
+      txt(ATT[i].toFixed(0) + '%', {x: xb, y: TY - 6, 'font-size': 11, fill: C.gold}, svg);
+      await sleep(160);
+    }
+    if (!alive()) return;
+    await sleep(1200); if (!alive()) return;
+    txt('注意が集まった区間で見分けたか → 区間を消して正解率が下がるか、別の区間を消したときと比べる', {x: 450, y: 322, 'font-size': 13, fill: C.green}, svg);
+  });
+})();
+</script>
+
+</body>
+</html>
