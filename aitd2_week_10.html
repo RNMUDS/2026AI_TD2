@@ -705,6 +705,7 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
       <ul class="point-list" style="font-size:0.85rem">
         <li><strong>図の矢印の意味</strong>：矢印 1 本 ＝ 1 つのベクトル（数の並び）。数が 2 個なら（横, 縦）の位置として平面に矢印で描ける。例：k 耳 (0.7, 0.7) は、右に 0.7・上に 0.7 の所を指す矢印。本物の DINOv2 の q・k は数が 64 個（384 個を 6 ヘッドに分けた 1 ヘッド分）で、64 方向の矢印は図に描けないので、2 個に減らして描いた。内積の計算（同じ位置の数どうしをかけて足す）は、64 個でも 64 組をかけて足すだけで同じ</li>
         <li>内積 ＝ 同じ位置の数どうしをかけて足す ＝ 長さ × 長さ × cos（2 つの矢印の角度）。向きがそろうほど大きいので「似ている度合い」の目安になるが、矢印が長いほど大きくもなる</li>
+        <li>図の 5 × 5 の表 ＝ <code>Q @ K.T</code>：行 ＝ だれの q（探す側）、列 ＝ だれの k（札）。① の矢印で計算したのは、表の<strong>耳の 1 行</strong>（耳の q と 5 本の k の内積）。全部のパッチが自分の行を同じように計算する</li>
         <li>Attention の q と k は別々の重みで作るので、測っているのは「耳と顔が似ているか」ではなく「耳の問いかけ q に、顔の札 k がどれだけ合うか」</li>
         <li>ほかでも使える：文書検索・RAG（質問と文書のベクトル）、おすすめ（人と商品のベクトル）、CLIP・SigLIP（写真と文のベクトル）、下の DINOv3 デモ（パッチどうし）</li>
         <li>長さを 1 にそろえてから内積をとると<strong>コサイン類似度</strong>（向きだけで比べる。−1〜1）＝ 本当の意味の「類似度」。CLIP・DINOv3 デモ・検索はこちら。Attention は長さを使ったままの内積を √d で割って使う</li>
@@ -1547,7 +1548,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     await ctx.step(2500); if (!alive()) return;
     // 中：内積
     var MX = 298, RY = 100, RD = 46, BX = 540, BU = 150;
-    txt('① 内積（関係の深さ）', {x: 420, y: 72, fill: C.gold, 'font-size': 13, 'font-weight': 700}, svg);
+    txt('① 内積：耳の q × 各パッチの k', {x: 420, y: 72, fill: C.gold, 'font-size': 13, 'font-weight': 700}, svg);
     cap.textContent = '① 内積：同じ位置の数どうしをかけて足す → 向きがそろうほど大きい';
     sub.textContent = '同じ向き → 大きい／直角 → 0／反対向き → マイナス。顔・耳・体が大きく、空・草はマイナス';
     var rows = [];
@@ -1564,6 +1565,39 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     }
     arrows.forEach(function (a) { a.style.opacity = 1; });
     await ctx.step(2500); if (!alive()) return;
+    // ①の続き：全部のパッチが自分の q で同じ計算 → 5 × 5 の表 Q @ K.T
+    var QS = [Q, [1.0, 0.4], [0.6, 0.9], [-0.7, 0.6], [-0.5, -0.8]];   // 耳・顔・体・空・草の q
+    [plane, qa].concat(arrows).forEach(function (g) { fade(g, 0); });
+    var tb = hidden(el('g', {}, svg)), CX = 72, CW = 42, CY = 118, CH = 38;
+    el('rect', {x: 15, y: 50, width: 270, height: 290, rx: 8, fill: C.box, stroke: '#333'}, tb);
+    txt('Q @ K.T ＝ 全部の組の内積（5 × 5）', {x: 150, y: 72, 'font-size': 12, 'font-weight': 700, fill: C.gold}, tb);
+    txt('k（列）→', {x: 280, y: 92, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, tb);
+    txt('q（行）', {x: 44, y: 92, 'font-size': 10, fill: C.sub}, tb);
+    P.forEach(function (p, j) {
+      txt(p.n, {x: CX + j * CW + CW / 2, y: CY - 8, 'font-size': 12, fill: p.c, 'font-weight': 700}, tb);
+      txt(p.n, {x: 44, y: CY + j * CH + CH / 2 + 5, 'font-size': 12, fill: p.c, 'font-weight': 700}, tb);
+    });
+    var cells = QS.map(function (qv, r) {
+      return P.map(function (p, j) {
+        var v = qv[0] * p.k[0] + qv[1] * p.k[1], g = hidden(el('g', {}, tb));
+        el('rect', {x: CX + j * CW + 1, y: CY + r * CH + 1, width: CW - 2, height: CH - 2, rx: 3,
+          fill: v > 0 ? C.gold : '#555', 'fill-opacity': Math.min(0.85, 0.12 + Math.abs(v) * 0.45)}, g);
+        txt(v.toFixed(2), {x: CX + j * CW + CW / 2, y: CY + r * CH + CH / 2 + 4, 'font-size': 10.5, fill: '#fff'}, g);
+        return g;
+      });
+    });
+    var hl = hidden(el('rect', {x: CX - 46, y: CY - 1, width: 5 * CW + 48, height: CH + 2, rx: 5, fill: 'none', stroke: C.red, 'stroke-width': 2.5}, tb));
+    var hlt = hidden(el('g', {}, tb));
+    txt('赤枠 ＝ 右の ① で計算した耳の 1 行', {x: CX + 2.5 * CW - 20, y: CY + 5 * CH + 18, 'font-size': 11, fill: C.red}, hlt);
+    el('path', {d: 'M' + (CX + 5 * CW + 2) + ' ' + (CY + CH / 2) + ' C 310 ' + (CY + CH / 2) + ', 300 100, 330 100', fill: 'none', stroke: C.red, 'stroke-width': 1.5, 'stroke-dasharray': '4 3'}, hlt);
+    fade(tb, 1);
+    cap.textContent = '耳だけでなく、全部のパッチが自分の q で同じ計算をする → 5 × 5 の表 ＝ Q @ K.T';
+    sub.textContent = '行 ＝ だれの q（探す側）、列 ＝ だれの k（札）。今の計算はこの表の耳の 1 行。本物は 257 × 257 を 6 ヘッド・12 層';
+    cells[0].forEach(function (c) { fade(c, 1); });
+    fade(hl, 1); fade(hlt, 1);
+    await ctx.sleep(900);
+    for (var r = 1; r < 5 && alive(); r++) { cells[r].forEach(function (c) { fade(c, 1); }); await ctx.sleep(450); }
+    await ctx.step(3500); if (!alive()) return;
     // ② softmax → 割合
     txt('② 割合（合計 1）', {x: 580, y: 72, fill: C.blue, 'font-size': 13, 'font-weight': 700}, svg);
     cap.textContent = '② √d で割って softmax → 全部足すと 1 の「割合」（重み）にする';
@@ -1616,7 +1650,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     // まとめ：ほかでも使える
     cap.textContent = '内積で「合う・似ている」を測る考え方はほかでも使える：検索・おすすめ・CLIP（写真と文）・DINOv3 デモ';
     sub.textContent = '内積 ＝ 長さ × 長さ × cos（角度）。長さを 1 にそろえた内積 ＝ コサイン類似度（向きだけで比べる）';
-  }, 4);
+  }, 5);
 
   // ---------------- 1. Attention の 3 ステップ（問1〜3）
   setup('w10-attn', async function (svg, alive, ctx) {
