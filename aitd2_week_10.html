@@ -767,6 +767,7 @@ a.sub-item:hover {
       <pre style="font-size:0.85rem;margin:0.5rem 0"><code>s = Q @ K.T                     # ① 内積：全部のパッチの組の関係の深さ
 w = softmax(s / np.sqrt(d))     # ② 合計 1 の割合（重み）
 x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトルに足す</code></pre>
+      <p style="font-size:0.8rem;color:#999;margin:0 0 0.4rem">簡単にした形。本物は、計算の前にベクトルの大きさをそろえ（LayerNorm）、足す前に出力用の重み W<sub>O</sub> を掛ける。演習1 の問3 は ② の割合で混ぜる所（w @ V）まで</p>
       <ul class="point-list" style="font-size:0.85rem">
         <li><strong>図の矢印の意味</strong>：矢印 1 本 ＝ 1 つのベクトル（数の並び）。数が 2 個なら（横, 縦）の位置として平面に矢印で描ける。例：k 耳 (0.7, 0.7) は、右に 0.7・上に 0.7 の所を指す矢印。本物の DINOv2 の q・k は数が 64 個（384 個を 6 ヘッドに分けた 1 ヘッド分）で、64 方向の矢印は図に描けないので、2 個に減らして描いた。内積の計算（同じ位置の数どうしをかけて足す）は、64 個でも 64 組をかけて足すだけで同じ</li>
         <li>内積 ＝ 同じ位置の数どうしをかけて足す ＝ 長さ × 長さ × cos（2 つの矢印の角度）。向きがそろうほど大きいので「似ている度合い」の目安になるが、矢印が長いほど大きくもなる</li>
@@ -784,11 +785,11 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
           <div style="align-self:center">→</div>
           <div style="flex:1;min-width:150px;border:1px solid #555;border-radius:6px;padding:0.4rem"><b>層が進むと</b><br>パッチ自身も周りのパッチのベクトルを混ぜて「犬の耳」「犬の顔」と分かるベクトルになっている。CLS はそのベクトルを混ぜ込む</div>
           <div style="align-self:center">→</div>
-          <div style="flex:1;min-width:150px;border:1px solid #B39DDB;border-radius:6px;padding:0.4rem"><b>12 層の後</b><br><strong>何が写っているか</strong>（犬）と、その色・形・向きなどをまとめた 384 個の数。背景のパッチはあまり入らない</div>
+          <div style="flex:1;min-width:150px;border:1px solid #B39DDB;border-radius:6px;padding:0.4rem"><b>12 層の後</b><br><strong>何が写っているか</strong>（犬）と、その色・形・向きなどをまとめた 384 個の数。背景より物のパッチが多く混ざる傾向がある</div>
         </div>
         <ul class="point-list" style="margin-top:0.3rem">
           <li>確かめ方 ①：第9回で、CLS のベクトルだけを使って分類の層を学習し、自分の写真を分けられた ＝ 種類を見分ける情報が入っている</li>
-          <li>確かめ方 ②：演習2 (12) の Attention マップ（CLS が各パッチをどれだけ見たか）が、背景より物の上に集まる ＝ 物のパッチのベクトルが多く混ざっている</li>
+          <li>確かめ方 ②：演習2 (12) の Attention マップ（CLS が各パッチをどれだけ見たか）が、物の上に集まる傾向がある ＝ 物のパッチのベクトルが多く混ざりやすい（写真によっては背景にも向く）</li>
           <li>中に入っているのは数の並びで、「犬」という文字や答えそのものではない。似た写真ほど CLS のベクトルが近くなる</li>
         </ul>
       </div>
@@ -1910,7 +1911,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     var hl = hidden(el('rect', {x: X0 - 3, y: Y0 - 2, width: S * 5 + 4, height: S + 2, rx: 5, fill: 'none', stroke: C.gold, 'stroke-width': 2.5}, svg));
     var sum = txt('', {x: X0 + S * 5 + 12, y: Y0 + S / 2 + 4, 'text-anchor': 'start', fill: C.gold, 'font-size': 12}, svg);
     var cap = txt('', {x: 450, y: 330, 'font-size': 14}, svg);
-    var EXPL = ['「ねこ」は動作を探す → たべた', '「が」は前の名詞を探す → ねこ', '「さかな」も動作を探す → たべた', '「を」は食べ物を探す → さかな', '「たべた」は だれが・なにを → ねこ・さかな'];
+    var EXPL = ['「ねこ」は動作を探す → たべた', '「が」は動物（名詞）を探す → ねこ', '「さかな」も動作を探す → たべた', '「を」は食べ物を探す → さかな', '「たべた」は だれが・なにを → ねこ・さかな'];
     fade(hl, 1);
     for (r = 0; r < 5 && alive(); r++) {
       hl.style.transition = 'transform 400ms ease';
@@ -2069,7 +2070,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     }
     var a0 = arcs(H0, true, C.gold), a1 = arcs(H1, false, C.green);
     var l0 = hidden(txt('ヘッド 0：たべた → 「だれが・なにを」', {x: 450, y: 56, fill: C.gold, 'font-size': 13}, svg));
-    var l1 = hidden(txt('ヘッド 1：が・を → 「すぐ前の名詞」', {x: 450, y: 262, fill: C.green, 'font-size': 13}, svg));
+    var l1 = hidden(txt('ヘッド 1：が → ねこ、を → さかな（つなぎの相手の名詞）', {x: 450, y: 262, fill: C.green, 'font-size': 13}, svg));
     var cap = txt('', {x: 450, y: 300, 'font-size': 13}, svg);
     await sleep(600); if (!alive()) return;
     fade(a0, 1); fade(l0, 1);
