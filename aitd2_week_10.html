@@ -699,6 +699,71 @@ a.sub-item:hover {
       <h4 style="margin-top:1rem">関係の深さはどう計算する？ ― 内積で測り、その割合で混ぜる</h4>
       <button class="replay" data-replay="w10-mix">▶ 再生</button><button class="replay" data-reset="w10-mix" style="margin-left:0.4rem">■ リセット</button>
       <svg id="w10-mix" class="anim" viewBox="0 0 900 400" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="耳のパッチの問いかけ q と各パッチの札 k を矢印で示し、内積で関係の深さを測り、softmax で割合にし、その割合で V を混ぜて耳のベクトルに足す"></svg>
+      <div style="border:1px solid #FFB800;border-radius:8px;padding:0.7rem 1rem;margin:0.8rem 0;font-size:0.85rem">
+        <strong style="color:#FFB800">グループディスカッション（10 分）：車の写真で、タイヤのパッチはどのパッチと関係が深い？ ― 紙と電卓で計算する</strong>
+        <p style="margin:0.4rem 0">上の図（犬の耳）と同じ 3 段を、今度は<strong>車の写真</strong>で手で計算する。<strong>タイヤの q ＝ (1.0, 0.5)</strong>。分担して計算し、グループで答えを合わせる。</p>
+        <div style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap">
+          <svg viewBox="0 0 240 180" width="240" height="180" role="img" aria-label="車の写真を 4 × 3 のパッチに切り、空・窓・車体・タイヤ・道路の 5 枚に名前を付けた図" style="flex:none;border-radius:6px">
+            <rect x="0" y="0" width="240" height="150" fill="#9ED3F5"/>
+            <rect x="0" y="150" width="240" height="30" fill="#6b6b6b"/>
+            <rect x="50" y="55" width="125" height="40" rx="10" fill="#C62828"/>
+            <rect x="60" y="62" width="105" height="26" rx="5" fill="#E3F2FD"/>
+            <rect x="20" y="85" width="200" height="55" rx="10" fill="#E53935"/>
+            <circle cx="85" cy="145" r="20" fill="#222"/><circle cx="85" cy="145" r="8" fill="#aaa"/>
+            <circle cx="185" cy="145" r="20" fill="#222"/><circle cx="185" cy="145" r="8" fill="#aaa"/>
+            <g stroke="#fff" stroke-opacity="0.7" stroke-width="1">
+              <line x1="60" y1="0" x2="60" y2="180"/><line x1="120" y1="0" x2="120" y2="180"/><line x1="180" y1="0" x2="180" y2="180"/>
+              <line x1="0" y1="60" x2="240" y2="60"/><line x1="0" y1="120" x2="240" y2="120"/>
+            </g>
+            <g fill="none" stroke="#FFB800" stroke-width="2.5">
+              <rect x="181" y="1" width="58" height="58"/><rect x="61" y="61" width="58" height="58"/><rect x="181" y="61" width="58" height="58"/>
+              <rect x="61" y="121" width="58" height="58"/><rect x="1" y="121" width="58" height="58"/>
+            </g>
+            <g font-size="12" font-weight="700" fill="#111" font-family="Noto Sans JP, Hiragino Sans, sans-serif">
+              <text x="186" y="16">空</text><text x="66" y="76">窓</text><text x="186" y="76">車体</text>
+              <text x="66" y="134" fill="#fff">タイヤ</text><text x="6" y="134" fill="#fff">道路</text>
+            </g>
+          </svg>
+          <table style="font-size:0.85rem;flex:1;min-width:320px">
+            <tr><th>パッチ</th><th>k（札）</th><th>V（車らしさ・丸い形・背景）</th><th>① 内積（書く）</th></tr>
+            <tr><td>タイヤ</td><td>(0.8, 0.6)</td><td>(0.4, 1.0, 0)</td><td></td></tr>
+            <tr><td>車体</td><td>(1.0, 0.3)</td><td>(1.0, 0.2, 0)</td><td></td></tr>
+            <tr><td>窓</td><td>(0.4, 1.0)</td><td>(0.8, 0.1, 0)</td><td></td></tr>
+            <tr><td>空</td><td>(−0.8, 0.6)</td><td>(0, 0, 1)</td><td></td></tr>
+            <tr><td>道路</td><td>(−0.5, −0.8)</td><td>(0, 0, 1)</td><td></td></tr>
+          </table>
+        </div>
+        <ol style="margin:0.5rem 0 0.3rem 1.2rem">
+          <li><strong>予想</strong>（計算する前に 1 人ずつ）：タイヤの q と一番合うのは、タイヤ自身・車体・窓・空・道路のどれか</li>
+          <li><strong>① 内積</strong>：タイヤの q (1.0, 0.5) と 5 つの k の内積（横 × 横 ＋ 縦 × 縦）。1 人 1〜2 個を分担</li>
+          <li><strong>② 割合</strong>：① が全部そろったら、下の「② の割合」を開く（exp は手では大変なので計算済み）</li>
+          <li><strong>③ 混ぜて足す</strong>：割合を使い、タイヤの新しいベクトルの<strong>車らしさ</strong>を計算する（元の 0.4 ＋ 割合 × 各パッチの車らしさ を 5 つ足したもの）</li>
+          <li><strong>話し合う</strong>：
+            <ul style="margin:0.2rem 0 0 1rem">
+              <li>予想は当たったか。タイヤが、すぐ下の道路ではなく車体・窓と合うのはなぜか</li>
+              <li>空と道路は内積がマイナスなのに、割合が 0 にならないのはなぜか</li>
+              <li>タイヤだけを見ると「黒くて丸いもの」（車らしさ 0.4）。③ の後は何と分かるベクトルになったか</li>
+              <li>道路の q ＝ (−0.4, −0.9) なら、どのパッチと一番合いそうか（矢印の向きで予想し、1 つ計算して確かめる）</li>
+            </ul></li>
+        </ol>
+        <details style="margin-top:0.4rem"><summary>ヒント：使う部品</summary>
+          <ul style="margin:0.3rem 0 0 1rem">
+            <li>内積（2 個の数どうし）：(a, b) と (c, d) なら a × c ＋ b × d。例：(2, 1) と (3, −1) → 2 × 3 ＋ 1 × (−1) ＝ 5</li>
+            <li>マイナスどうしを掛けるとプラス：(−0.5) × (−2) ＝ 1</li>
+            <li>混ぜる：例：割合 0.5・0.5、車らしさ 0.2・0.6 なら 0.5 × 0.2 ＋ 0.5 × 0.6 ＝ 0.4。これを元の値に足す</li>
+          </ul></details>
+        <details style="margin-top:0.3rem"><summary>② の割合（① がそろってから開く）</summary>
+          <p style="margin:0.3rem 0">① を √2 で割って softmax：タイヤ 0.29・車体 0.30・窓 0.25・空 0.09・道路 0.07（合計 1）</p></details>
+        <details style="margin-top:0.3rem"><summary>答え（話し合いの後に開く）</summary>
+          <ul style="margin:0.3rem 0 0 1rem">
+            <li>① 内積：タイヤ 1.10・車体 1.15・窓 0.90・空 −0.50・道路 −0.90。一番合ったのは<strong>車体</strong>（自分より少し大きい）</li>
+            <li>③ 車らしさ：0.4 ＋（0.29 × 0.4 ＋ 0.30 × 1.0 ＋ 0.25 × 0.8 ＋ 0.09 × 0 ＋ 0.07 × 0）＝ 0.4 ＋ 0.616 ≒ <strong>1.02</strong>（0.4 → 約 1.0）</li>
+            <li>近いかどうかではなく、q と k の<strong>向きが合うか</strong>で決まる：タイヤの q は車の部品の k と同じ向き、道路の k は反対向き</li>
+            <li>softmax は exp をとるので、マイナスでも 0 より大きい（小さな割合は残る）</li>
+            <li>③ の後のタイヤは「車のタイヤ」と分かるベクトル（車体・窓の車らしさが混ざった）</li>
+            <li>道路の q (−0.4, −0.9)：道路 0.92・空 −0.22・車体 −0.67・タイヤ −0.86・窓 −1.06 → 道路どうし（背景どうし）で混ざる</li>
+          </ul></details>
+      </div>
       <pre style="font-size:0.85rem;margin:0.5rem 0"><code>s = Q @ K.T                     # ① 内積：全部のパッチの組の関係の深さ
 w = softmax(s / np.sqrt(d))     # ② 合計 1 の割合（重み）
 x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトルに足す</code></pre>
@@ -838,26 +903,54 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
         <tr><td><span class="qnum">問1</span>内積で相性<span class="qtime">5分</span></td><td>5 単語それぞれの、「たべた」の問いかけ q との内積</td><td>相性がよいのは ねこ と さかな</td></tr>
         <tr><td><span class="qnum">問2</span>softmax<span class="qtime">5分</span></td><td>内積を、合計 1 の重みにする</td><td>「が」「を」も 0 にはならない</td></tr>
         <tr><td><span class="qnum">問3</span>重みで混ぜる<span class="qtime">5分</span></td><td>中身 V を、重みで足し合わせる</td><td>「たべた」に 動物・食べ物 の情報が流れ込む</td></tr>
-        <tr><td><span class="qnum">問4</span>√d で割る<span class="qtime">7分</span></td><td>256 次元の内積を √256 で割る</td><td>割らないと、重みが 1 語に 100% 集中する</td></tr>
+        <tr><td><span class="qnum">問4</span>√d で割る<span class="qtime">7分</span></td><td>256 次元の内積を √256 で割る</td><td>割らないと 1 語に集中、d で割ると全部同じ。√d でぶれが 1 にそろう</td></tr>
         <tr><td><span class="qnum">問5</span>全部まとめて<span class="qtime">8分</span></td><td>5 語全部の Attention を行列 1 行で</td><td>PyTorch 公式の関数と一致する</td></tr>
         <tr><td><span class="qnum">問6</span>語順<span class="qtime">7分</span></td><td>逆順の文を同じ Attention に通す</td><td>Attention だけでは語順が分からない → 位置の情報を足す理由</td></tr>
         <tr><td>まとめクイズ</td><td>3 問（ア・イ・ウ）</td><td>全問正解で演習1 クリア</td></tr>
       </table>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>問4 なぜ √d で割るのか ― 数が多いと、重みが 1 語に集中する</h3></div>
+      <div class="card-header"><h3>問4 なぜ √d で割るのか ― 割らないと 1 語に集中、d で割ると全部同じ。√d がちょうどよい</h3></div>
       <button class="replay" data-replay="w10-sqrt">▶ もう一度</button>
-      <svg id="w10-sqrt" class="anim" viewBox="0 0 900 285" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="1単語の数の個数dが大きいと内積が広がり、割らないとsoftmaxの重みが1語に集中する。√dで割ると散らばったまま"></svg>
+      <svg id="w10-sqrt" class="anim" viewBox="0 0 900 315" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="d が大きいと、割らない場合は重みが1語に集中し、dで割ると全部ほぼ同じになる。√dで割るとdによらず同じ散らばり"></svg>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>内積は d 個の掛け算の足し算</strong>：q・k の数を 1 個ずつ掛けて d 個足す。1 個ずつのぶれ（SD）が 1 なら、d 個足したぶれは <strong>√d</strong> になる（d 倍ではない。足すとぶれどうしが一部打ち消し合う）</li>
+        <li>たとえ：サイコロを 100 回振った合計のぶれは、1 回のぶれの 10 倍（√100）で、100 倍ではない</li>
+        <li>だから <strong>√d で割ると、どの d でもぶれが 1 にそろう</strong> → softmax がほどよく散らばる。DINOv2 は d ＝ 64 なので 8 で割る</li>
+        <li>① 割らない：d が大きいほどぶれが大きく、1 位に集中する。ほかの語の重みがほぼ 0 になり、少し変えても重みが動かない（学習が進まない）</li>
+        <li>③ d で割る：割りすぎてぶれが 1/√d に縮み、d が大きいほど全部同じ重み（6 語なら 17% ずつ）になる ＝ だれも特に見ない</li>
+        <li>いつも同じ数（例：8）で割る：d ＝ 64 ならちょうどよいが、d が変わるとずれる。√d なら d に合わせて自動でそろう</li>
+      </ul>
+      <table class="numtab" style="font-size:0.85rem">
+        <tr><th>d</th><th>① 割らない：ぶれ</th><th>② ÷√d：ぶれ</th><th>③ ÷d：ぶれ</th></tr>
+        <tr><td>4</td><td>2</td><td>1</td><td>0.5</td></tr>
+        <tr><td>16</td><td>4</td><td>1</td><td>0.25</td></tr>
+        <tr><td>64（DINOv2）</td><td>8</td><td>1</td><td>0.125</td></tr>
+        <tr><td>256</td><td>16</td><td>1</td><td>0.0625</td></tr>
+      </table>
+      <p style="font-size:0.8rem;color:#999;margin-top:0.4rem">出典：Vaswani ら「Attention Is All You Need」（2017）。d が大きいと内積が大きくなり、softmax の傾き（勾配）がとても小さくなるのを防ぐために √d で割る、と書いている</p>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>問5 全部の単語をいっぺんに ― 1 行 ＝ 1 語ぶんの重み</h3></div>
+      <div class="card-header"><h3>問5 全部の単語をいっぺんに ― 本物の Transformer が使う 1 行の式にする</h3></div>
       <button class="replay" data-replay="w10-mat">▶ もう一度</button>
       <svg id="w10-mat" class="anim" viewBox="0 0 900 350" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="5語全部の問いかけを行列にすると、5×5の Attention の表が1行ずつ埋まり、Vを掛けると5語ぶんの出力になる"></svg>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>何のため？</strong> 問1〜4 は「たべた」1 語の新しいベクトルだけを作った。本物では<strong>全部の語が同時に</strong>新しいベクトルを作る（5 語なら 5 回、DINOv2 なら 257 語 × 6 ヘッド × 12 層）。1 語ずつ繰り返すと遅いので、<strong>表（行列）のまま 1 回で</strong>計算する</li>
+        <li>やることは問1〜4 と同じ：q を 5 語分縦に積んだ Q で <code>Q @ K.T</code>（5 × 5 の内積の表）→ √d で割る → <strong>行ごとに</strong> softmax → V を掛ける。表の 1 行 ＝ 1 語ぶんの問1〜3</li>
+        <li>できた 1 行 <code>softmax(Q @ K.T / √d) @ V</code> が、Transformer の論文の式そのもの。PyTorch 公式の関数と一致すれば、自分の理解が本物と同じだと確かめられる</li>
+        <li>この 1 行を、演習2 問11 で本物の DINOv2 の中身（q・k）に使い、DINOv2 自身の Attention と一致するかを確かめる</li>
+      </ul>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>問6 語順を入れ替えると ― Attention だけでは順番が分からない</h3></div>
+      <div class="card-header"><h3>問6 語順を入れ替えると ― Attention だけでは順番が分からない → だから位置の情報を足す</h3></div>
       <button class="replay" data-replay="w10-order">▶ もう一度</button>
       <svg id="w10-order" class="anim" viewBox="0 0 900 290" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="語順を逆にしても各語の出力は同じで並び順が変わるだけ。そこで位置の情報を足す"></svg>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>何のため？</strong> 「ねこ が さかな を たべた」と「さかな が ねこ を たべた」は、食べた側が逆で意味がちがう。Attention の計算がこの 2 つを区別できるかを、並べ替えて試す</li>
+        <li>結果：各語の出力は<strong>同じベクトルのまま</strong>で、並び順が変わるだけ。Attention は内積（中身どうしの合う度合い）しか見ないので、「何番目にあるか」を知らない</li>
+        <li>だから Transformer は、Attention の前に<strong>位置の情報（何番目か）</strong>を各語に足す。ViT の仕組みの ⑤ で足していたのはこのため</li>
+        <li>写真でも同じ：位置の情報がないと、パッチをばらばらに並べ替えた写真と区別できない（演習2 問10 の後の図）</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -1746,27 +1839,30 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     // 乱数の q・k（6 語）で 4000 回試した平均．重みを大きい順に並べた（1 位〜6 位）
     var RAW = [[0.57, 0.21, 0.11, 0.06, 0.03, 0.02], [0.78, 0.15, 0.05, 0.01, 0, 0], [0.89, 0.09, 0.02, 0, 0, 0], [0.94, 0.05, 0, 0, 0, 0]];
     var DIV = [[0.40, 0.22, 0.15, 0.11, 0.08, 0.05], [0.42, 0.22, 0.15, 0.10, 0.07, 0.04], [0.42, 0.23, 0.15, 0.10, 0.07, 0.04], [0.42, 0.23, 0.15, 0.10, 0.07, 0.04]];
-    var SPREAD = ['±2', '±4', '±8', '±16'];
-    var BASE = 220, H = 150;
-    var title = txt('', {x: 450, y: 30, 'font-size': 16, 'font-weight': 700, fill: C.gold}, svg);
-    var spread = txt('', {x: 450, y: 52, 'font-size': 12, fill: C.sub}, svg);
-    function panel(x0, label, color) {
-      txt(label, {x: x0 + 165, y: 80, 'font-size': 14, 'font-weight': 700, fill: color}, svg);
-      el('line', {x1: x0, y1: BASE, x2: x0 + 330, y2: BASE, stroke: C.gray}, svg);
-      el('line', {x1: x0, y1: BASE - H, x2: x0 + 330, y2: BASE - H, stroke: '#333', 'stroke-dasharray': '4 4'}, svg);
-      txt('100%', {x: x0 - 6, y: BASE - H + 4, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, svg);
+    var DD = [[0.28, 0.21, 0.17, 0.14, 0.12, 0.09], [0.22, 0.19, 0.17, 0.15, 0.14, 0.12], [0.19, 0.18, 0.17, 0.16, 0.15, 0.14], [0.18, 0.17, 0.17, 0.16, 0.16, 0.15]];
+    var BASE = 230, H = 130;
+    var title = txt('', {x: 450, y: 28, 'font-size': 16, 'font-weight': 700, fill: C.gold}, svg);
+    var spread = txt('', {x: 450, y: 50, 'font-size': 12, fill: C.sub}, svg);
+    function panel(x0, label, color, note) {
+      txt(label, {x: x0 + 130, y: 78, 'font-size': 13, 'font-weight': 700, fill: color}, svg);
+      var sd = txt('', {x: x0 + 130, y: 95, 'font-size': 11, fill: C.sub}, svg);
+      el('line', {x1: x0, y1: BASE, x2: x0 + 260, y2: BASE, stroke: C.gray}, svg);
+      el('line', {x1: x0, y1: BASE - H, x2: x0 + 260, y2: BASE - H, stroke: '#333', 'stroke-dasharray': '4 4'}, svg);
       var bs = [], ts = [];
       for (var i = 0; i < 6; i++) {
-        bs.push(el('rect', {x: x0 + 15 + i * 53, y: BASE, width: 36, height: 0, fill: color, opacity: 0.85}, svg));
-        ts.push(txt('', {x: x0 + 33 + i * 53, y: BASE - 6, 'font-size': 11, fill: color}, svg));
-        txt((i + 1) + ' 位', {x: x0 + 33 + i * 53, y: BASE + 16, 'font-size': 10, fill: C.sub}, svg);
+        bs.push(el('rect', {x: x0 + 10 + i * 42, y: BASE, width: 30, height: 0, fill: color, opacity: 0.85}, svg));
+        ts.push(txt('', {x: x0 + 25 + i * 42, y: BASE - 6, 'font-size': 10.5, fill: color}, svg));
+        txt((i + 1) + '位', {x: x0 + 25 + i * 42, y: BASE + 15, 'font-size': 10, fill: C.sub}, svg);
       }
-      return {bs: bs, ts: ts};
+      txt(note, {x: x0 + 130, y: BASE + 36, 'font-size': 12, fill: color, 'font-weight': 700}, svg);
+      return {bs: bs, ts: ts, sd: sd};
     }
-    var L = panel(60, 'softmax(q・k)　割らない', C.red);
-    var R = panel(510, 'softmax(q・k / √d)　√d で割る', C.green);
-    var cap = txt('', {x: 450, y: 270, 'font-size': 14}, svg);
-    function show(p, v) {
+    txt('100%', {x: 26, y: BASE - H + 4, 'text-anchor': 'end', 'font-size': 10, fill: C.sub}, svg);
+    var L = panel(30, '① 割らない', C.red, '1 語に集中しすぎ');
+    var M = panel(320, '② √d で割る', C.green, 'ちょうどよい（d によらない）');
+    var R = panel(610, '③ d で割る', C.blue, '割りすぎ → 全部ほぼ同じ');
+    var cap = txt('', {x: 450, y: 300, 'font-size': 13}, svg);
+    function show(p, v, sdv) {
       v.forEach(function (w, i) {
         var h = w * H;
         p.bs[i].style.transition = 'height 700ms ease, y 700ms ease';
@@ -1774,14 +1870,18 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
         p.ts[i].setAttribute('y', BASE - h - 5);
         p.ts[i].textContent = Math.round(w * 100) + '%';
       });
+      p.sd.textContent = '内積のばらつき（SD）' + sdv;
     }
     while (alive()) {
       for (var j = 0; j < D.length && alive(); j++) {
-        title.textContent = '1 単語の数の個数 d ＝ ' + D[j] + '（√d ＝ ' + Math.sqrt(D[j]) + '）';
-        spread.textContent = '内積のばらつき（SD）：' + SPREAD[j] + '（＝√d。d が大きいほど広がる）。4000 回の平均、重みの大きい順';
-        show(L, RAW[j]); show(R, DIV[j]);
-        cap.textContent = '割らないと 1 位に ' + Math.round(RAW[j][0] * 100) + '% 集中（d が大きいほど強い）→ 重みがほとんど動かず学習が進まない。割ると d によらず同じ散らばり';
-        await sleep(2600);
+        var d = D[j], r = Math.sqrt(d);
+        title.textContent = '1 単語の数の個数 d ＝ ' + d + '（√d ＝ ' + r + '）';
+        spread.textContent = '乱数の q・k（6 語）で 4000 回試した平均。棒 ＝ softmax の重み（大きい順）';
+        show(L, RAW[j], ' ＝ √d ＝ ' + r);
+        show(M, DIV[j], ' ＝ 1（いつも）');
+        show(R, DD[j], ' ＝ 1/√d ＝ ' + (1 / r).toFixed(2));
+        cap.textContent = 'd が大きくなると ① は 1 位に ' + Math.round(RAW[j][0] * 100) + '%、③ は全部が 6 語で割った 17% に近づく。② だけが変わらない';
+        await sleep(3000);
       }
       await sleep(800);
     }
