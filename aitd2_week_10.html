@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第10回：注意機構 ― attention を 1 行ずつ組み立て、本物の DINOv2 を再現する | AI_TD2</title>
+<title>第10回：Attention ― 1 行ずつ組み立て、本物の DINOv2 を再現する | AI_TD2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -476,12 +476,18 @@ a.sub-item:hover {
 .replay{margin:0.3rem 0 0.2rem;padding:0.25rem 0.8rem;border-radius:4px;border:1px solid #4FC3F7;background:transparent;color:#4FC3F7;cursor:pointer;font-size:0.8rem}
 .anim{width:100%;height:auto;display:block;background:#161616;border-radius:10px;margin-top:0.4rem}
 .anim *{transform-box:view-box}
+.anim.ff *{transition:none!important}
+.step-hint{margin-left:0.6rem;color:#888;font-size:0.75rem}
+.numtab td,.numtab th{white-space:nowrap}
+.numtab td:last-child{white-space:normal}
 </style>
 <nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_9.html">9</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="aitd2_week_10.html">10</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
   <a href="#sec-overview">今日やること</a>
   <a href="#sec-flow">本日の流れ</a>
   <a href="#sec-prep">0. 準備</a>
-  <a href="#sec-intro">注意とは</a>
+  <a href="#sec-hist">歴史</a>
+  <a href="#sec-vit">ViT の仕組み</a>
+  <a href="#sec-intro">Self-Attention とは</a>
   <a href="#sec-ex1" class="nav-assignment">演習1 問1〜6</a>
   <a href="#sec-ex2" class="nav-assignment">演習2 問7〜11</a>
   <a href="#sec-show" class="nav-assignment">見せ合い</a>
@@ -500,8 +506,8 @@ a.sub-item:hover {
   <div class="container">
     <div class="hero-badge">人工知能(AI)テクノロジデザインⅡ（AI_TD2）─ 2026年度 4学期</div>
     <p style="font-size:0.85rem;opacity:0.7;margin-bottom:0.3rem">武蔵野大学データサイエンス学部　中村 亮太</p>
-    <h1>第10回：注意機構 ― attention を 1 行ずつ組み立て、本物の DINOv2 を再現する</h1>
-    <p>Transformer の心臓部「注意（attention）」を、<strong>1〜2 行の問題 11 問</strong>で組み立てる。最後は自分の 1 行で本物の DINOv2 の注意を再現し、<strong>自分の写真のどこを見ているか</strong>を描く。</p>
+    <h1>第10回：Attention ― 1 行ずつ組み立て、本物の DINOv2 を再現する</h1>
+    <p>Transformer の心臓部「Attention」（日本語の本では「注意機構」）を、<strong>1〜2 行の問題 11 問</strong>で組み立てる。最後は自分の 1 行で本物の DINOv2 の Attention を再現し、<strong>自分の写真のどこを見ているか</strong>を描く。</p>
   </div>
 </header>
 
@@ -512,9 +518,9 @@ a.sub-item:hover {
       <div class="card-header"><h3>📌 今日やること</h3></div>
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
-        <tr><td><strong>演習1</strong></td><td>問1〜6：5 語の文「ねこ が さかな を たべた」で、内積 → softmax → 重み付き平均 → √d → 行列で全部 → 語順、を 1 行ずつ</td><td>注意が「何を・どう」計算しているか。PyTorch 公式の関数と一致させる</td></tr>
-        <tr><td><strong>演習2</strong></td><td>問7〜11：Q・K・V → マスク → マルチヘッド → パッチ → 本物の DINOv2 の注意を再現 → ぼかして確かめる</td><td>自分の写真のどこに注意が向いているか（注意マップ）。注意が集まった所をぼかすと正解率が下がるか</td></tr>
-        <tr><td><strong>見せ合い</strong></td><td>注意マップをスライド1枚にして、グループで1人2分</td><td>物を見ているか、背景を見ているか</td></tr>
+        <tr><td><strong>演習1</strong></td><td>問1〜6：5 語の文「ねこ が さかな を たべた」で、内積 → softmax → 重み付き平均 → √d → 行列で全部 → 語順、を 1 行ずつ</td><td>Attention が「何を・どう」計算しているか。PyTorch 公式の関数と一致させる</td></tr>
+        <tr><td><strong>演習2</strong></td><td>問7〜11：Q・K・V → マスク → マルチヘッド → パッチ → 本物の DINOv2 の Attention を再現 → ぼかして確かめる</td><td>自分の写真のどこに Attention が向いているか（Attention マップ）。Attention が集まった所をぼかすと正解率が下がるか</td></tr>
+        <tr><td><strong>見せ合い</strong></td><td>Attention マップをスライド1枚にして、グループで1人2分</td><td>物を見ているか、背景を見ているか</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
         <li>1 問は 1〜2 行。<strong>書いて実行すると、その場で答え合わせ</strong>（正解なら 🎉 と進み具合 ■■■□□… が出る）</li>
@@ -530,7 +536,7 @@ a.sub-item:hover {
     <div class="submission-box">
       <h3>📤 提出ガイド（<strong>全員が個人で提出</strong>・zip にしない）</h3>
       <div class="submission-items">
-        <a href="#sec-show" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">1</span><span class="tag tag-standard">スライド</span>AI_TD2_学籍番号_氏名.pdf（第8回からの全部＋今日の1枚）</a>
+        <a href="#sec-show" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">1</span><span class="tag tag-standard">スライド</span>AI_TD2_学籍番号_氏名.pdf（第8回からの全部＋今日の1枚＋<a href="#sec-hist" style="color:#4FC3F7">知識の受け継ぎ</a>の1枚）</a>
         <a href="#sec-ex1" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">2</span><span class="tag tag-standard">演習1</span>ex1.ipynb</a>
         <a href="#sec-ex2" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">3</span><span class="tag tag-standard">演習2</span>ex2.ipynb</a>
       </div>
@@ -549,9 +555,9 @@ a.sub-item:hover {
       <table style="font-size:0.82rem">
         <tr><th style="width:6rem">時間</th><th>内容</th></tr>
         <tr><td>0–10</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a></td></tr>
-        <tr><td>10–20</td><td><a href="#sec-intro" style="color:#4FC3F7">注意とは</a>（図で全体を見る）</td></tr>
+        <tr><td>10–20</td><td><a href="#sec-hist" style="color:#4FC3F7">歴史</a>・<a href="#sec-vit" style="color:#4FC3F7">ViT の仕組み</a>・<a href="#sec-intro" style="color:#4FC3F7">Self-Attention とは</a>（図で全体を見る）</td></tr>
         <tr><td>20–70</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 問1〜6（＋まとめクイズ）</td></tr>
-        <tr><td>70–120</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 問7〜11（＋自分の写真の注意マップ・ぼかして確かめる・考察）</td></tr>
+        <tr><td>70–120</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 問7〜11（＋自分の写真の Attention マップ・ぼかして確かめる・考察）</td></tr>
         <tr><td>120–140</td><td><a href="#sec-show" style="color:#4FC3F7"><strong>見せ合い</strong></a>（スライド1枚・1人 2分）</td></tr>
         <tr><td>140–150</td><td>スライドを PDF に → <a href="#sec-submit" style="color:#4FC3F7">提出</a></td></tr>
       </table>
@@ -579,28 +585,240 @@ a.sub-item:hover {
   </div>
 </section>
 
+<!-- ============ HISTORY ============ -->
+<section id="sec-hist">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">史</div>
+      <h2>CNN・RNN から 2026 年の生成 AI まで ― だれが発表し、何が新しいか</h2>
+    </div>
+    <div class="card standard">
+      <button class="replay" data-replay="w10-hist">▶ 再生</button><button class="replay" data-reset="w10-hist" style="margin-left:0.4rem">■ リセット</button>
+      <svg id="w10-hist" class="anim" viewBox="0 0 900 763" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="1980 Neocognitron、1989 LeNet、1990 RNN、1997 LSTM、2012 AlexNet、2014 Attention、2015 ResNet、2017 Transformer、2018 GPT・BERT、2020 GPT-3・ViT・DeiT、2021 CLIP・DINO、2022 ChatGPT、2023 DINOv2、2023 LLaVA、2025 SigLIP 2・DINOv3、2026 写真も読む生成 AI の年表"></svg>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>写真は CNN（近くを見る計算を重ねる）、文章は RNN（1 語ずつ順に読む）が長く中心だった</li>
+        <li>Attention は 2014 年に RNN の翻訳の補助として生まれ、2017 年の Transformer で RNN をやめて Self-Attention だけにした（全部の語を一度に見られ、並列に計算できる）</li>
+        <li>文章の AI として生まれた Transformer を、ViT が写真に使った。中の計算（Self-Attention）は同じ</li>
+        <li>文章の枝では GPT を大きくした GPT-3 が<strong>大規模言語モデル（LLM）</strong>の始まりになり、ChatGPT で人の評価による調整を足して会話で答えるようになった</li>
+        <li>2026 年の生成 AI（GPT・Gemini・Claude など）では、写真の枝（ViT → CLIP・SigLIP）と文章の枝（GPT）が合流した。作りの論文は公開されていないので、公開された同じ種類のモデル（LLaVA など）で形を確かめる</li>
+        <li>ViT は大量のラベル付きの写真（3 億枚）が要った → DeiT が 128 万枚で学習できるようにし、DINO・DINOv2 がラベルなしで学習できるようにした</li>
+        <li>CLS は BERT から、パッチは ViT から、マスクは GPT（と元の Transformer）から来た仕組み</li>
+      </ul>
+      <details style="font-size:0.8rem;margin-top:0.4rem"><summary>21 のモデルのくわしい説明（表）</summary>
+        <table style="font-size:0.8rem;margin-top:0.3rem">
+          <tr><th style="width:7rem">モデル</th><th>何が新しいか</th></tr>
+          <tr><td>Neocognitron</td><td>写真の小さな範囲（数画素の四方）だけを見て線や角を見つける層と、少しずれても同じと見なす層を交互に重ねる。上の層ほど広い範囲の形（目・顔）が分かる。ネコの視覚の研究がヒント。今の CNN と同じ形だが、誤差逆伝播では学習していない</td></tr>
+          <tr><td>LeNet</td><td>Neocognitron と同じ形を、誤差逆伝播（正解とのずれから重みを直す）で学習した最初の CNN。小さな窓の重みを写真全体で使い回す（畳み込み）ので重みが少ない。米国の郵便番号の手書き数字を読み、後に小切手の読み取りにも使われた</td></tr>
+          <tr><td>RNN</td><td>文を 1 語ずつ順に読み、読んだ内容を「記憶」のベクトルにまとめて次の語へ渡す。最後の記憶が文全体のまとめになる。弱点：前の語から順に計算するので並列にできない。遠い前の語の情報は、学習の信号が届かず薄れて消えやすい</td></tr>
+          <tr><td>LSTM</td><td>RNN の記憶に「入れる・忘れる・出す」を決める 3 つの門を付けた。必要な情報を何十語も先まで保てる。2010 年代の音声認識や翻訳（Google 翻訳など）で広く使われた</td></tr>
+          <tr><td>AlexNet</td><td>ImageNet（128 万枚・1000 クラス）の大会で、上位 5 つに正解がない誤り率を 26% → 15% に下げ、2 位に大差で勝った。8 層の CNN を GPU 2 枚で学習し、ReLU・ドロップアウト・データ拡張を使った。ここから深層学習のブームが始まった</td></tr>
+          <tr><td>Attention</td><td>それまでの RNN の翻訳は、元の文全体を 1 つのベクトルに詰めてから訳したので、長い文ほど訳が崩れた。訳す 1 語ごとに「元の文のどの語を見るか」の重みを計算し、その重みで元の語のベクトルを混ぜて使うようにした ＝ Attention の始まり</td></tr>
+          <tr><td>ResNet</td><td>層を深くすると、かえって学習がうまくいかなかった。各ブロックの出力に入力をそのまま足す「近道」（残差接続）を付けた。152 層まで深くでき、ImageNet の誤り率 3.6%（人は約 5%）。Transformer の各層にも同じ近道が入っている</td></tr>
+          <tr><td>Transformer</td><td>RNN をやめ、Self-Attention（全部の語が全部の語を一度に見る）だけで翻訳した。論文名は「Attention だけあればよい」。語を順番に処理しないので GPU で並列に計算でき、速く大きく学習できる。マルチヘッド・位置の情報・近道を組み合わせた</td></tr>
+          <tr><td>GPT</td><td>Transformer の後半（デコーダ）だけを使い、大量の文章で「次の単語を当てる」練習をしてから、各課題に合わせて学習し直す。後ろの単語を見ないマスク（問8）を使う。GPT-2・GPT-3 と大きくしていき、ChatGPT につながった</td></tr>
+          <tr><td>BERT</td><td>Transformer の前半（エンコーダ）だけを使い、文の一部の単語を隠して当てる「穴埋め」で事前学習。前後の両方を見られる。先頭に CLS という語を足し、文全体のまとめにして分類に使った ＝ DINOv2 の CLS と同じ考え</td></tr>
+          <tr><td>GPT-3</td><td>GPT を 1750 億パラメータまで大きくし、大量の文章で次の単語を当てる練習をした ＝ 大規模言語モデル（LLM）。例をいくつか文の中で見せるだけで、学習し直さなくても翻訳・質問の答えなど多くの課題ができた（few-shot）</td></tr>
+          <tr><td>ViT</td><td>写真を 16×16 画素のパッチに切り、各パッチを 1 語として並べ、BERT と同じく CLS を付けて Transformer に入れた。CNN の「近くだけ見る」仕組みがないので少ない写真では CNN に負けるが、3 億枚で事前学習すると CNN に並ぶか上回った</td></tr>
+          <tr><td>DeiT</td><td>ViT は大量の写真が必要だった。強いデータ拡張と、CNN を先生にしてその答えをまねる「蒸留」を工夫した。ImageNet の 128 万枚だけで、GPU 8 枚・約 3 日で CNN に並ぶ ViT を学習できた。ViT-S・ViT-Ti の大きさはここで決まった</td></tr>
+          <tr><td>CLIP</td><td>ネットから集めた写真と説明文 4 億組で、「この写真とこの文は組か」を当てる練習をした。写真と文を同じ空間のベクトルにするので、「〇〇の写真」という文と比べるだけで、学習していないクラスも分類できる（ゼロショット）</td></tr>
+          <tr><td>DINO</td><td>ラベルを使わない学習（自己教師あり）。同じ写真から切り抜いた大小の部分を先生役と生徒役の 2 つの ViT に入れ、出力をそろえる。先生は生徒の重みのゆっくりした平均。学習後、教えていないのに CLS の Attention が物の輪郭に集まった（今日の Attention マップ）</td></tr>
+          <tr><td>ChatGPT</td><td>GPT-3.5 を、人が書いた良い答えと、人がつけた答えの良し悪しで調整した（RLHF：人の評価を使う強化学習）。指示に従って会話で答えるようになり、生成 AI が一気に広まった。作り方の論文は前身の InstructGPT（Ouyang ら・2022）</td></tr>
+          <tr><td>DINOv2</td><td>DINO を大きくした。ネットの写真から重複を除き、ImageNet などに似た 1.42 億枚を自動で選んで学習した。最大の ViT-g を学習し、S・B・L は g の出力をまねて（蒸留）作った。凍結したまま分類・物の位置・奥行きなど多くの課題に使える</td></tr>
+          <tr><td>LLaVA</td><td>CLIP の写真の部分（ViT）が出したパッチのベクトルを、線形の層で単語のベクトルに直し、文章の AI（GPT 型）に単語として渡す。写真と「指示・答え」の組で学習し、写真について会話できるようにした。公開された「写真も読む生成 AI」の基本の形</td></tr>
+          <tr><td>SigLIP 2</td><td>CLIP の「組か」の当て方を、全部の組を比べる softmax から 1 組ずつの sigmoid に変えた（SigLIP・2023）。さらに多言語・物の位置の学習などを足した改良版。第8回のゼロショットで使った</td></tr>
+          <tr><td>DINOv3</td><td>DINOv2 をさらに 70 億パラメータ・17 億枚に大きくした。長く学習するとパッチごとの特徴が崩れる問題を、学習中の特徴どうしの関係を保つ工夫（Gram anchoring）で防いだ</td></tr>
+          <tr><td>生成 AI</td><td>文章と写真を両方読んで答える生成 AI（GPT・Gemini・Claude など）。写真をパッチに切って ViT の系統で読み、GPT の系統の Transformer で 1 語ずつ答えを作る。作りの詳しい論文は公開されていない。公開された同じ種類のモデル（LLaVA、SigLIP を写真の部分に使う Gemma 3 など）は、この形をとっている</td></tr>
+        </table>
+      </details>
+      <details style="font-size:0.8rem;margin-top:0.4rem"><summary>論文名（発表した年・載った所）</summary>
+        <ul style="margin-top:0.3rem">
+          <li>Neocognitron：Fukushima “Neocognitron: A self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position”（1980・Biological Cybernetics）</li>
+          <li>LeNet：LeCun et al. “Backpropagation Applied to Handwritten Zip Code Recognition”（1989・Neural Computation）</li>
+          <li>RNN：Elman “Finding Structure in Time”（1990・Cognitive Science）</li>
+          <li>LSTM：Hochreiter &amp; Schmidhuber “Long Short-Term Memory”（1997・Neural Computation）</li>
+          <li>AlexNet：Krizhevsky, Sutskever &amp; Hinton “ImageNet Classification with Deep Convolutional Neural Networks”（2012・NeurIPS 2012）</li>
+          <li>Attention：Bahdanau, Cho &amp; Bengio “Neural Machine Translation by Jointly Learning to Align and Translate”（2014・ICLR 2015）</li>
+          <li>ResNet：He et al. “Deep Residual Learning for Image Recognition”（2015・CVPR 2016）</li>
+          <li>Transformer：Vaswani et al. “Attention Is All You Need”（2017・NeurIPS 2017）</li>
+          <li>GPT：Radford et al. “Improving Language Understanding by Generative Pre-Training”（2018・OpenAI の報告）</li>
+          <li>BERT：Devlin et al. “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding”（2018・NAACL 2019）</li>
+          <li>GPT-3：Brown et al. “Language Models are Few-Shot Learners”（2020・NeurIPS 2020）</li>
+          <li>ViT：Dosovitskiy et al. “An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale”（2020・ICLR 2021）</li>
+          <li>DeiT：Touvron et al. “Training data-efficient image transformers &amp; distillation through attention”（2020・ICML 2021）</li>
+          <li>CLIP：Radford et al. “Learning Transferable Visual Models From Natural Language Supervision”（2021・ICML 2021）</li>
+          <li>DINO：Caron et al. “Emerging Properties in Self-Supervised Vision Transformers”（2021・ICCV 2021）</li>
+          <li>ChatGPT：OpenAI のブログ（2022）。作り方は前身の InstructGPT：Ouyang et al. “Training language models to follow instructions with human feedback”（2022・NeurIPS 2022）</li>
+          <li>DINOv2：Oquab et al. “DINOv2: Learning Robust Visual Features without Supervision”（2023・TMLR 2024）</li>
+          <li>LLaVA：Liu et al. “Visual Instruction Tuning”（2023・NeurIPS 2023）</li>
+          <li>SigLIP 2：Tschannen et al. “SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features”（2025）</li>
+          <li>DINOv3：Siméoni et al. “DINOv3”（2025）</li>
+        </ul>
+      </details>
+
+      <div class="card-header" style="margin-top:1.2rem"><h3>課題：スライド 1 枚「知識の受け継ぎ」（今日のスライドの次に足す）</h3></div>
+      <p style="font-size:0.85rem">年表から<strong>流れを 1 つ</strong>選び、知識がどう受け継がれてきたかを 1 枚の図にする。下は「写真の Transformer の流れ」を選んだときの例。</p>
+      <figure style="margin:0.6rem 0"><img src="img/w10_hist_example.png" alt="スライドの例：ViT（ラベル付き3億枚）→ DeiT（128万枚）→ DINO・DINOv2・DINOv3（ラベルなし）と、CLS は BERT、パッチは ViT、マスクは Transformer・GPT から来た流れ" style="max-width:100%;border-radius:8px">
+        <figcaption style="font-size:0.8rem;color:#999">例：写真の Transformer の流れ（① ラベルが要らなくなった、② 今日の部品の出どころ）</figcaption></figure>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:3rem">順</th><th>スライドに入れるもの</th></tr>
+        <tr><td>1</td><td>一番上に、流れを 1 文でまとめたタイトル（例：「ラベルが要らなくなり、部品は受け継がれた」）</td></tr>
+        <tr><td>2</td><td>モデルを 3〜6 個、古い順に矢印でつなぐ。各モデルに<strong>年・発表した人・何が新しいか（1 行）</strong></td></tr>
+        <tr><td>3</td><td>矢印に<strong>受け継いだもの</strong>（部品・考え方。例：Attention・CLS・パッチ・蒸留・ラベルなしの学習）</td></tr>
+      </table>
+      <table style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th style="width:10rem">流れの候補</th><th>例</th></tr>
+        <tr><td>文章の枝 → LLM</td><td>RNN → LSTM → Attention → Transformer → GPT → GPT-3 → ChatGPT</td></tr>
+        <tr><td>CNN の枝</td><td>Neocognitron → LeNet → AlexNet → ResNet（→ 第9回の ResNet18）</td></tr>
+        <tr><td>写真と文章の合流</td><td>Transformer → ViT → CLIP → LLaVA → 2026 年の生成 AI</td></tr>
+        <tr><td>CLS の旅</td><td>BERT → ViT → DINO → DINOv2（今日の問11）</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li><strong>例と同じ流れ（写真の Transformer）は選ばない</strong>。候補にない流れを自分で作ってもよい</li>
+        <li>年表と「くわしい説明」から書く。論文は読まなくてよい。説明の文を生成 AI に作らせて写さない</li>
+      </ul>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ VIT ============ -->
+<section id="sec-vit">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4DB6AC">V</div>
+      <h2>Vision Transformer の仕組み ― 写真を「単語の列」にして読む</h2>
+    </div>
+    <div class="card standard">
+      <button class="replay" data-replay="w10-vit">▶ 再生</button><button class="replay" data-reset="w10-vit" style="margin-left:0.4rem">■ リセット</button>
+      <svg id="w10-vit" class="anim" viewBox="0 0 900 390" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="写真をパッチに切り、1列に並べ、各パッチをベクトルに変え、先頭にCLSを足し、位置を足し、Self-Attention とMLPの層を12回通し、パッチどうしがベクトルをやりとりするのはSelf-Attention だけと示し、CLSのベクトルを分類の層でクラスの確率にする"></svg>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>第9回で使った DINOv2・ViT-B は、どちらも中身が Vision Transformer</li>
+        <li><strong>CLS（シーエルエス）</strong>：<strong>クラストークン</strong>（class token・分類用の語）とも呼ぶ。BERT の論文では [CLS]（classification ＝ 分類の略）、ViT の論文では class token と書く。クラス（class）＝分類の「組」の意味だが、<strong>学級委員</strong>にたとえると分かりやすい。写真のどこの担当でもない（自分の席＝パッチを持たない）が、12 層の Self-Attention で全員（パッチ）の話を聞いて回り、最後にクラス全体の意見を 1 つのベクトルにまとめて、先生（分類の層）に伝える。分類の層は CLS の報告だけを見て答えを決める</li>
+        <li><strong>鍵は ⑥ の Self-Attention</strong>：語（パッチ）どうしがやりとりするのは<strong>ベクトル</strong>（そのパッチの色・形・何が写っているかを表す数の並び）。各パッチは、まず全部のパッチとの<strong>関係の深さ</strong>を調べ（Q と K の似ている度合い ＝ 重み）、次にその重みで全部のパッチのベクトル（V）を<strong>混ぜ合わせ</strong>（重み付き平均）、自分のベクトルに足して更新する。例：重みが A 0.6・B 0.3・C 0.1 なら、混ぜたベクトル ＝ 0.6 × A ＋ 0.3 × B ＋ 0.1 × C。関係の深いパッチのベクトルほど多く混ざる。つまり「関係の深さを調べる」→「その割合でベクトルを混ぜる」の 2 段。例：耳のパッチが顔や体のパッチのベクトルを受け取り、「犬の耳」と分かるベクトルになる。やりとりする所は Self-Attention だけで、MLP は 1 語ずつ別々に計算し、分類の層は CLS だけを使う</li>
+      </ul>
+      <h4 style="margin-top:1rem">関係の深さはどう計算する？ ― 内積で測り、その割合で混ぜる</h4>
+      <button class="replay" data-replay="w10-mix">▶ 再生</button><button class="replay" data-reset="w10-mix" style="margin-left:0.4rem">■ リセット</button>
+      <svg id="w10-mix" class="anim" viewBox="0 0 900 400" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="耳のパッチの問いかけ q と各パッチの札 k を矢印で示し、内積で関係の深さを測り、softmax で割合にし、その割合で V を混ぜて耳のベクトルに足す"></svg>
+      <pre style="font-size:0.85rem;margin:0.5rem 0"><code>s = Q @ K.T                     # ① 内積：全部のパッチの組の関係の深さ
+w = softmax(s / np.sqrt(d))     # ② 合計 1 の割合（重み）
+x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトルに足す</code></pre>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>図の矢印の意味</strong>：矢印 1 本 ＝ 1 つのベクトル（数の並び）。数が 2 個なら（横, 縦）の位置として平面に矢印で描ける。例：k 耳 (0.7, 0.7) は、右に 0.7・上に 0.7 の所を指す矢印。本物の DINOv2 の q・k は数が 64 個（384 個を 6 ヘッドに分けた 1 ヘッド分）で、64 方向の矢印は図に描けないので、2 個に減らして描いた。内積の計算（同じ位置の数どうしをかけて足す）は、64 個でも 64 組をかけて足すだけで同じ</li>
+        <li>内積 ＝ 同じ位置の数どうしをかけて足す ＝ 長さ × 長さ × cos（2 つの矢印の角度）。向きがそろうほど大きいので「似ている度合い」の目安になるが、矢印が長いほど大きくもなる</li>
+        <li>Attention の q と k は別々の重みで作るので、測っているのは「耳と顔が似ているか」ではなく「耳の問いかけ q に、顔の札 k がどれだけ合うか」</li>
+        <li>ほかでも使える：文書検索・RAG（質問と文書のベクトル）、おすすめ（人と商品のベクトル）、CLIP・SigLIP（写真と文のベクトル）、下の DINOv3 デモ（パッチどうし）</li>
+        <li>長さを 1 にそろえてから内積をとると<strong>コサイン類似度</strong>（向きだけで比べる。−1〜1）＝ 本当の意味の「類似度」。CLIP・DINOv3 デモ・検索はこちら。Attention は長さを使ったままの内積を √d で割って使う</li>
+      </ul>
+      <div style="border:1px solid #B39DDB;border-radius:8px;padding:0.7rem 1rem;margin:0.8rem 0;font-size:0.85rem">
+        <strong style="color:#B39DDB">結局、CLS には何がたまるのか ― 「写真全体の要約」の 384 個の数</strong>
+        <div style="display:flex;gap:0.4rem;align-items:stretch;margin:0.5rem 0;flex-wrap:wrap">
+          <div style="flex:1;min-width:150px;border:1px solid #555;border-radius:6px;padding:0.4rem"><b>入る前</b><br>どの写真でも<strong>同じ</strong>ベクトル（学習で決まった値）。写真のことはまだ何も知らない</div>
+          <div style="align-self:center">→</div>
+          <div style="flex:1;min-width:150px;border:1px solid #555;border-radius:6px;padding:0.4rem"><b>1 層ごと</b><br>Self-Attention で、全パッチのベクトルを重みの割合で混ぜ、自分のベクトルに足す。重みが大きいパッチほど多く混ざる</div>
+          <div style="align-self:center">→</div>
+          <div style="flex:1;min-width:150px;border:1px solid #555;border-radius:6px;padding:0.4rem"><b>層が進むと</b><br>パッチ自身も周りのパッチのベクトルを混ぜて「犬の耳」「犬の顔」と分かるベクトルになっている。CLS はそのベクトルを混ぜ込む</div>
+          <div style="align-self:center">→</div>
+          <div style="flex:1;min-width:150px;border:1px solid #B39DDB;border-radius:6px;padding:0.4rem"><b>12 層の後</b><br><strong>何が写っているか</strong>（犬）と、その色・形・向きなどをまとめた 384 個の数。背景のパッチはあまり入らない</div>
+        </div>
+        <ul class="point-list" style="margin-top:0.3rem">
+          <li>確かめ方 ①：第9回で、CLS のベクトルだけを使って分類の層を学習し、自分の写真を分けられた ＝ 種類を見分ける情報が入っている</li>
+          <li>確かめ方 ②：演習2 (12) の Attention マップ（CLS が各パッチをどれだけ見たか）が、背景より物の上に集まる ＝ 物のパッチのベクトルが多く混ざっている</li>
+          <li>中に入っているのは数の並びで、「犬」という文字や答えそのものではない。似た写真ほど CLS のベクトルが近くなる</li>
+        </ul>
+      </div>
+      <ul class="point-list">
+        <li>CNN は近くの画素だけを見る計算を重ねる。Self-Attention は 1 層目から写真全体のどのパッチでも見られる</li>
+      </ul>
+
+      <div style="border:1px solid #4DB6AC;border-radius:8px;padding:0.7rem 1rem;margin:1rem 0;font-size:0.85rem">
+        <strong style="color:#4DB6AC">デモ：DINOv3 をブラウザで触る（5 分）</strong> ― <a href="https://huggingface.co/spaces/webml-community/dinov3-web" target="_blank" rel="noopener" style="color:#4FC3F7">DINOv3 web（Hugging Face）</a>
+        <ol style="margin:0.4rem 0 0.2rem 1.2rem">
+          <li>リンクを開く（Chrome 推奨）。最初はモデルの読み込みに少しかかる</li>
+          <li>「try an example」（猫の写真）か、自分の写真をドラッグして入れる</li>
+          <li>写真の上にマウスを置く → カーソルの下のパッチ（16 × 16 画素）と<strong>似ているパッチ</strong>が明るくなる（Heatmap にすると全体を色で見られる）</li>
+          <li>試す：猫の耳や目に置くと、もう一匹の同じ部分も明るくなるか／背景に置くとどうなるか／Scale を上げるとパッチが細かくなる</li>
+        </ol>
+        <ul class="point-list" style="margin-top:0.3rem">
+          <li>中身は DINOv3 の ViT-S/16（今日の DINOv2-small の次の世代・同じ S サイズ）。ラベルなしで学習しただけで、同じ種類の部分が似たベクトルになっている</li>
+          <li>明るさは「パッチどうしのベクトルの似ている度合い」。演習2 (12) の Attention マップ（CLS が各パッチをどれだけ見たか）とは別の量</li>
+          <li>計算はブラウザの中で行われ、写真はサーバーに送られない（ページの作りの説明より）</li>
+        </ul>
+      </div>
+
+      <h3 style="margin-top:1.2rem">ViT の種類 ― ViT-B/16 は「大きさ B・パッチ 16」</h3>
+      <button class="replay" data-replay="w10-vitsize">▶ 再生</button><button class="replay" data-reset="w10-vitsize" style="margin-left:0.4rem">■ リセット</button>
+      <svg id="w10-vitsize" class="anim" viewBox="0 0 900 350" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="224画素の写真を32・16・14画素のパッチに切ると、50・197・257語になり、Attention の組は2500・38809・66049になる"></svg>
+      <p style="font-size:0.9rem;margin-top:0.6rem"><strong>ViT-B/16 と ViT-B/32</strong> は、どちらも Vision Transformer の <strong>Base（B）サイズ</strong>（12 層・ベクトルの長さ 768・12 ヘッド）。違いは入力の写真を切る<strong>パッチの大きさ</strong>（16 × 16 か 32 × 32 画素）だけ。パッチを小さくすると語の数が 4 倍（49 → 196）になり、細かい所まで見えて精度は上がるが、計算量も約 4 倍になる（精度と計算量のトレードオフ）。</p>
+
+      <h4 style="margin-top:0.8rem">名前の「B」の所 ― 大きさは 6 種類</h4>
+      <table class="numtab" style="font-size:0.85rem">
+        <tr><th>大きさ</th><th>層</th><th>ベクトルの長さ</th><th>ヘッド</th><th>パラメータ</th><th>最初に出た所・この授業</th></tr>
+        <tr><td>Ti（Tiny）</td><td>12</td><td>192</td><td>3</td><td>約 570 万</td><td>DeiT</td></tr>
+        <tr><td>S（Small）</td><td>12</td><td>384</td><td>6</td><td>約 2200 万</td><td>DeiT ／ <strong>DINOv2-small ＝ ViT-S/14</strong>（第9・10回）</td></tr>
+        <tr><td>B（Base）</td><td>12</td><td>768</td><td>12</td><td>約 8700 万</td><td>ViT ／ <strong>ViT-B/16</strong>（第9回）・SigLIP 2 の写真側（第8回）</td></tr>
+        <tr><td>L（Large）</td><td>24</td><td>1024</td><td>16</td><td>約 3 億</td><td>ViT</td></tr>
+        <tr><td>H（Huge）</td><td>32</td><td>1280</td><td>16</td><td>約 6.3 億</td><td>ViT</td></tr>
+        <tr><td>g（giant）</td><td>40</td><td>1536</td><td>24</td><td>約 11 億</td><td>Zhai ら（Google・2021）／DINOv2 の先生役で、S・B・L は g から蒸留（数値は DINOv2 の g）</td></tr>
+      </table>
+
+      <h4 style="margin-top:0.8rem">パラメータ・計算量・精度の比較（ImageNet 1000 クラスの正解率・224 画素）</h4>
+      <table class="numtab" style="font-size:0.82rem">
+        <tr><th>モデル</th><th>パッチ → 語の数</th><th>パラメータ</th><th>計算量（1 枚）</th><th>正解率</th><th>学習のしかた</th></tr>
+        <tr><td colspan="6" style="color:#4FC3F7">① 同じ学習のしかたで比べる（torchvision の重み：ImageNet 128 万枚・ラベルあり）</td></tr>
+        <tr><td>ResNet18（CNN・第9回）</td><td>―</td><td>1170 万</td><td>18 億回</td><td>69.8%</td><td>全部を学習</td></tr>
+        <tr><td>ViT-B/32</td><td>32 → 49 枚</td><td>8820 万</td><td>44 億回</td><td>75.9%</td><td>全部を学習</td></tr>
+        <tr><td><strong>ViT-B/16（第9回）</strong></td><td>16 → 196 枚</td><td>8660 万</td><td>176 億回</td><td><strong>81.1%</strong></td><td>全部を学習</td></tr>
+        <tr><td>ViT-L/32</td><td>32 → 49 枚</td><td>3 億 650 万</td><td>154 億回</td><td>77.0%</td><td>全部を学習</td></tr>
+        <tr><td>ViT-L/16</td><td>16 → 196 枚</td><td>3 億 430 万</td><td>616 億回</td><td>79.7%</td><td>全部を学習</td></tr>
+        <tr><td colspan="6" style="color:#4FC3F7">② 学習の工夫で小さいモデルを強く（DeiT・ImageNet 128 万枚・ラベルあり）</td></tr>
+        <tr><td>DeiT-Ti/16</td><td>16 → 196 枚</td><td>500 万</td><td>―</td><td>72.2%</td><td>全部を学習</td></tr>
+        <tr><td>DeiT-S/16</td><td>16 → 196 枚</td><td>2200 万</td><td>―</td><td>79.9%</td><td>全部を学習</td></tr>
+        <tr><td>DeiT-B/16</td><td>16 → 196 枚</td><td>8600 万</td><td>―</td><td>81.8%</td><td>全部を学習</td></tr>
+        <tr><td colspan="6" style="color:#4FC3F7">③ ラベルなしで事前学習 → <strong>凍結</strong>して最後の線形層だけを学習（DINOv2・1.42 億枚）</td></tr>
+        <tr><td><strong>DINOv2 ViT-S/14（第9・10回）</strong></td><td>14 → 256 枚</td><td>2100 万</td><td>―</td><td><strong>81.1%</strong></td><td>線形層だけ</td></tr>
+        <tr><td>DINOv2 ViT-B/14</td><td>14 → 256 枚</td><td>8600 万</td><td>―</td><td>84.5%</td><td>線形層だけ</td></tr>
+        <tr><td>DINOv2 ViT-L/14</td><td>14 → 256 枚</td><td>3 億</td><td>―</td><td>86.3%</td><td>線形層だけ</td></tr>
+        <tr><td>DINOv2 ViT-g/14</td><td>14 → 256 枚</td><td>11 億</td><td>―</td><td>86.5%</td><td>線形層だけ</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li><strong>B/32 → B/16</strong>：パラメータはほぼ同じ（B/32 はパッチを数に直す層が大きいぶん少し多い）。語が 4 倍で計算量も 4 倍、正解率は 75.9% → 81.1%</li>
+        <li><strong>大きければよい、ではない</strong>：①では L/16（3 億）が B/16（8700 万）より低い。128 万枚では大きいモデルを学習しきれない（ViT の論文は 3 億枚で事前学習して L・H が上回った）</li>
+        <li><strong>今日の DINOv2-small</strong>：パラメータは ViT-B/16 の約 4 分の 1 で、凍結したまま線形層だけで 81.1%（ラベルなしの事前学習の効果）</li>
+        <li>表の数値は各モデルの公開元の値（torchvision の重みの説明・DeiT と DINOv2 の GitHub）。①〜③は学習のしかたが違うので、表をまたいだ比較は目安。計算量の「―」は公開元に値がないもの</li>
+        <li>同じ ViT-B/16 でも、何で事前学習したかで別のモデルになる：ImageNet 128 万枚・ラベルあり（第9回の torchvision の重み）／ImageNet-21k 1400 万枚／写真と文（CLIP・SigLIP）／ラベルなし（DINO）</li>
+        <li>入力の大きさも名前に入る：<code>google/vit-base-patch16-224</code> ＝ B・パッチ 16・224 画素。<code>-384</code> なら 384 画素で 24 × 24 ＝ 576 枚</li>
+        <li>今日の DINOv2-small は、ベクトルの長さ 384 を 6 ヘッドに分ける → 1 ヘッド 64（√d の d）</li>
+        <li>今日は Self-Attention を自分で 1 行で書き、DINOv2 の中の Attention と同じになるかを確かめる（次の節から）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <!-- ============ INTRO ============ -->
 <section id="sec-intro">
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#B388FF">注</div>
-      <h2>注意とは ― 文の中で「だれを見るか」を決めて、情報を集める</h2>
+      <h2>Self-Attention とは ― 文の中で「だれを見るか」を決めて、その割合でベクトルを混ぜる</h2>
     </div>
     <div class="card standard">
-      <button class="replay" data-replay="w10-attn">▶ もう一度</button>
+      <button class="replay" data-replay="w10-attn">▶ 再生</button><button class="replay" data-reset="w10-attn" style="margin-left:0.4rem">■ リセット</button>
       <svg id="w10-attn" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="「たべた」が5語に問いかけ、内積で相性を測り、softmaxで合計1の重みにし、重みのぶんだけ中身が流れ込む"></svg>
 
 
+      <ul class="point-list" style="font-size:0.85rem;margin-bottom:0.5rem">
+        <li>パッチも単語も同じ計算なので、まず 5 語の短い文で Self-Attention の中を見る</li>
+        <li>Self（自己）＝ 問いかける側も答える側も、同じ列の語どうし（Q・K・V をどれも同じ列から作る）</li>
+      </ul>
       <table style="font-size:0.85rem">
         <tr><th style="width:8rem">記号</th><th>意味</th><th style="width:32%">たとえ（図書館）</th></tr>
         <tr><td>q（Q）</td><td>問いかけ。「自分は何を探しているか」</td><td>探している本の条件</td></tr>
         <tr><td>k（K）</td><td>答える札。「自分は何を持っているか」</td><td>本の背表紙のラベル</td></tr>
         <tr><td>v（V）</td><td>中身。実際に渡す情報</td><td>本の中身</td></tr>
-        <tr><td>注意の重み</td><td>q と k の相性（内積）を、合計 1 の割合にしたもの</td><td>どの本をどれだけ読むか</td></tr>
+        <tr><td>Attention の重み</td><td>q と k の相性（内積）を、合計 1 の割合にしたもの</td><td>どの本をどれだけ読むか</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
-        <li>文章の AI（ChatGPT など）も、画像の AI（ViT・DINOv2）も、中では注意の計算をくり返している</li>
-        <li>画像では、写真を小さな正方形（パッチ）に切って「単語」として並べる（問10）</li>
+        <li>文章の AI（ChatGPT など）も、画像の AI（ViT・DINOv2）も、中では Attention の計算をくり返している</li>
       </ul>
     </div>
   </div>
@@ -611,7 +829,7 @@ a.sub-item:hover {
   <div class="container">
     <div class="section-header">
       <div class="section-num" style="background:#FFB800">1</div>
-      <h2>演習1 注意を手で組み立てる ― <code>ex1.ipynb</code>（50分）</h2>
+      <h2>演習1 Attention を手で組み立てる ― <code>ex1.ipynb</code>（50分）</h2>
     </div>
     <div class="card standard qcard">
       <table style="font-size:0.85rem">
@@ -620,8 +838,8 @@ a.sub-item:hover {
         <tr><td><span class="qnum">問2</span>softmax<span class="qtime">5分</span></td><td>内積を、合計 1 の重みにする</td><td>「が」「を」も 0 にはならない</td></tr>
         <tr><td><span class="qnum">問3</span>重みで混ぜる<span class="qtime">5分</span></td><td>中身 V を、重みで足し合わせる</td><td>「たべた」に 動物・食べ物 の情報が流れ込む</td></tr>
         <tr><td><span class="qnum">問4</span>√d で割る<span class="qtime">7分</span></td><td>256 次元の内積を √256 で割る</td><td>割らないと、重みが 1 語に 100% 集中する</td></tr>
-        <tr><td><span class="qnum">問5</span>全部まとめて<span class="qtime">8分</span></td><td>5 語全部の注意を行列 1 行で</td><td>PyTorch 公式の関数と一致する</td></tr>
-        <tr><td><span class="qnum">問6</span>語順<span class="qtime">7分</span></td><td>逆順の文を同じ注意に通す</td><td>注意だけでは語順が分からない → 位置の情報を足す理由</td></tr>
+        <tr><td><span class="qnum">問5</span>全部まとめて<span class="qtime">8分</span></td><td>5 語全部の Attention を行列 1 行で</td><td>PyTorch 公式の関数と一致する</td></tr>
+        <tr><td><span class="qnum">問6</span>語順<span class="qtime">7分</span></td><td>逆順の文を同じ Attention に通す</td><td>Attention だけでは語順が分からない → 位置の情報を足す理由</td></tr>
         <tr><td>まとめクイズ</td><td>3 問（ア・イ・ウ）</td><td>全問正解で演習1 クリア</td></tr>
       </table>
     </div>
@@ -633,10 +851,10 @@ a.sub-item:hover {
     <div class="card standard">
       <div class="card-header"><h3>問5 全部の単語をいっぺんに ― 1 行 ＝ 1 語ぶんの重み</h3></div>
       <button class="replay" data-replay="w10-mat">▶ もう一度</button>
-      <svg id="w10-mat" class="anim" viewBox="0 0 900 350" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="5語全部の問いかけを行列にすると、5×5の注意の表が1行ずつ埋まり、Vを掛けると5語ぶんの出力になる"></svg>
+      <svg id="w10-mat" class="anim" viewBox="0 0 900 350" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="5語全部の問いかけを行列にすると、5×5の Attention の表が1行ずつ埋まり、Vを掛けると5語ぶんの出力になる"></svg>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>問6 語順を入れ替えると ― 注意だけでは順番が分からない</h3></div>
+      <div class="card-header"><h3>問6 語順を入れ替えると ― Attention だけでは順番が分からない</h3></div>
       <button class="replay" data-replay="w10-order">▶ もう一度</button>
       <svg id="w10-order" class="anim" viewBox="0 0 900 290" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="語順を逆にしても各語の出力は同じで並び順が変わるだけ。そこで位置の情報を足す"></svg>
     </div>
@@ -657,16 +875,16 @@ a.sub-item:hover {
         <tr><td><span class="qnum">問8</span>マスク<span class="qtime">7分</span></td><td>自分より後ろの単語を −∞ にする</td><td>文章を作る AI（先を見ない）</td></tr>
         <tr><td><span class="qnum">問9</span>マルチヘッド<span class="qtime">8分</span></td><td>8 列を 4 列ずつ 2 ヘッドに分ける</td><td>DINOv2 は 384 列を 64 列ずつ 6 ヘッド</td></tr>
         <tr><td><span class="qnum">問10</span>パッチ<span class="qtime">7分</span></td><td>自分の写真を 14 × 14 画素ずつに切る</td><td>224 × 224 → 256 枚＋CLS ＝ 257 語</td></tr>
-        <tr><td><span class="qnum">問11</span>DINOv2 を再現<span class="qtime">12分</span></td><td>問5 と同じ 1 行で注意を計算し、CLS の行を取り出す</td><td>DINOv2 自身の注意と<strong>差 0</strong>で一致。自分の写真の注意マップ</td></tr>
-        <tr><td>(12) 注意マップ</td><td>（実行するだけ）3 クラス 1 枚ずつ</td><td>図と「中央への注意（%）」を保存</td></tr>
-        <tr><td>(13) ぼかして確かめる</td><td>（実行するだけ・約 1 分）テスト（評価）用を そのまま／全体／注意の上位 1/4／ランダムな 1/4 をぼかす × 5 シード</td><td>注意の上位 1/4 をぼかすと、同じ面積のランダムより下がるか</td></tr>
-        <tr><td>まとめクイズ・考察</td><td>3 問 ＋ 考察 2 つ（表の数値を引用）</td><td>注意マップから言えること・言えないこと</td></tr>
+        <tr><td><span class="qnum">問11</span>DINOv2 を再現<span class="qtime">12分</span></td><td>問5 と同じ 1 行で Attention を計算し、CLS の行を取り出す</td><td>DINOv2 自身の Attention と<strong>差 0</strong>で一致。自分の写真の Attention マップ</td></tr>
+        <tr><td>(12) Attention マップ</td><td>（実行するだけ）3 クラス 1 枚ずつ</td><td>図と「中央への Attention（%）」を保存</td></tr>
+        <tr><td>(13) ぼかして確かめる</td><td>（実行するだけ・約 1 分）テスト（評価）用を そのまま／全体／Attention の上位 1/4／ランダムな 1/4 をぼかす × 5 シード</td><td>Attention の上位 1/4 をぼかすと、同じ面積のランダムより下がるか</td></tr>
+        <tr><td>まとめクイズ・考察</td><td>3 問 ＋ 考察 2 つ（表の数値を引用）</td><td>Attention マップから言えること・言えないこと</td></tr>
       </table>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>問8 マスク ― 書くときは後ろを見ない</h3></div>
       <button class="replay" data-replay="w10-mask">▶ もう一度</button>
-      <svg id="w10-mask" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="文章を作るAIは左から1語ずつ書き、まだ書いていない後ろの単語は見ない。注意の表の右上が0になる"></svg>
+      <svg id="w10-mask" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="文章を作るAIは左から1語ずつ書き、まだ書いていない後ろの単語は見ない。Attention の表の右上が0になる"></svg>
     </div>
     <div class="card standard">
       <div class="card-header"><h3>問9 マルチヘッド ― 何人もで、別々の見方</h3></div>
@@ -674,23 +892,23 @@ a.sub-item:hover {
       <svg id="w10-heads" class="anim" viewBox="0 0 900 395" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="ヘッド0とヘッド1が別々の相手を見る。Qの列を分けるだけで作れる"></svg>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>問10・11 写真 → 257 語 → 注意マップ</h3></div>
+      <div class="card-header"><h3>問10・11 写真 → 257 語 → Attention マップ</h3></div>
       <button class="replay" data-replay="w10-patch">▶ もう一度</button>
-      <svg id="w10-patch" class="anim" viewBox="0 0 900 385" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="写真を14×14画素のパッチ256枚に切り、CLSを先頭に付けて257語にし、CLSの注意を16×16に戻して写真に重ねると注意マップになる"></svg>
+      <svg id="w10-patch" class="anim" viewBox="0 0 900 385" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="写真を14×14画素のパッチ256枚に切り、CLSを先頭に付けて257語にし、CLSの Attention を16×16に戻して写真に重ねると Attention マップになる"></svg>
       <div class="card-header" style="margin-top:1rem"><h3>(12) の実行例（自分の写真でこうなる）</h3></div>
-      <figure style="margin:0.8rem 0"><img src="img/w10_attn_example.png" alt="(12) の実行例（犬3種）" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(12) の実行例（教員の確認用データ 犬3種）。左＝写真、2列目＝6ヘッドの平均、右＝ヘッドごと。赤いほど CLS が注意を向けたパッチ。色の目盛りはヘッド 0〜5 でそろえてある（平均は別の目盛り）。ヘッド 3 のように写真全体に薄く散らばるヘッドもある</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w10_attn_example.png" alt="(12) の実行例（犬3種）" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(12) の実行例（教員の確認用データ 犬3種）。左＝写真、2列目＝6ヘッドの平均、右＝ヘッドごと。赤いほど CLS が Attention を向けたパッチ。色の目盛りはヘッド 0〜5 でそろえてある（平均は別の目盛り）。ヘッド 3 のように写真全体に薄く散らばるヘッドもある</figcaption></figure>
       <ul class="point-list" style="font-size:0.85rem">
-        <li><strong>注意マップは「手がかり」</strong>：DINOv2 の第12層で、CLS がどのパッチの位置から情報を集めたかの重み。前の 11 層で情報は混ざっており、自分の 3 クラスを分ける線形層の重みも入っていない。判断の根拠かどうかは、注意が集まった所をぼかして正解率が落ちるかで確かめる（演習2 の (13)）</li>
+        <li><strong>Attention マップは「手がかり」</strong>：DINOv2 の第12層で、CLS がどのパッチのベクトルをどれだけ混ぜたかの重み。前の 11 層で情報は混ざっており、自分の 3 クラスを分ける線形層の重みも入っていない。判断の根拠かどうかは、Attention が集まった所をぼかして正解率が落ちるかで確かめる（演習2 の (13)）</li>
         <li>背景の何もない所に、ぽつんと赤い所が出ることがある。赤い点ひとつで「背景を見ている」と決めない（大きな ViT では、背景の点を全体のメモ置き場に使う現象も知られている）。色の目盛りは 1 枚の写真のヘッド 0〜5 でそろえてある</li>
-        <li><strong>中央への注意（%）</strong>：写真の真ん中（縦横 1/2 の範囲）に集まった注意の割合。どこも同じだけ見るなら 25.0%。測っているのは場所なので、物が真ん中にない写真では、物を見ていても低く出る</li>
+        <li><strong>中央への Attention（%）</strong>：写真の真ん中（縦横 1/2 の範囲）に集まった Attention の割合。どこも同じだけ見るなら 25.0%。測っているのは場所なので、物が真ん中にない写真では、物を見ていても低く出る</li>
       </ul>
     </div>
     <div class="card standard">
-      <div class="card-header"><h3>(13) ぼかして確かめる ― 注意を向けた所は、分類に使われているか</h3></div>
+      <div class="card-header"><h3>(13) ぼかして確かめる ― Attention を向けた所は、分類に使われているか</h3></div>
       <button class="replay" data-replay="w10-blur">▶ もう一度</button>
-      <svg id="w10-blur" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の写真を、そのまま・全体をぼかす・注意の上位4分の1をぼかす・ランダムな4分の1をぼかすの4通りにして正解率を比べる。例では全体は大きく下がり、上位とランダムはどちらも差があるとは言えない"></svg>
+      <svg id="w10-blur" class="anim" viewBox="0 0 900 340" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="テスト（評価）用の写真を、そのまま・全体をぼかす・Attention の上位4分の1をぼかす・ランダムな4分の1をぼかすの4通りにして正解率を比べる。例では全体は大きく下がり、上位とランダムはどちらも差があるとは言えない"></svg>
       <ul class="point-list" style="font-size:0.85rem">
-        <li>「注意の上位 1/4」と「ランダムな 1/4」は同じ面積（64 パッチ）。比べるのは 2 つの下がり方の違い。全体をぼかすのは、ぼかしが効いていることを確かめる物差し</li>
+        <li>「Attention の上位 1/4」と「ランダムな 1/4」は同じ面積（64 パッチ）。比べるのは 2 つの下がり方の違い。全体をぼかすのは、ぼかしが効いていることを確かめる物差し</li>
         <li>SD は第9回と同じく、テスト（評価）用の写真とシードを選び直して出す。差÷SD が 2 未満なら「差があるとは言い切れない」（差がない、という意味ではない）</li>
         <li>下がらなくても「使っていない」とは限らない。1/4 を消しても、残りの所の情報で足りることがある</li>
       </ul>
@@ -709,11 +927,11 @@ a.sub-item:hover {
       <p style="font-size:0.85rem">第8回からの Google スライド（AI_TD2_学籍番号_氏名）の<strong>後ろに1枚を足す</strong>。</p>
       <table style="font-size:0.85rem">
         <tr><th style="width:7rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
-        <tr><td><strong>注意マップ</strong></td><td><code>c2_d10_fig_attn.png</code>（演習2 の (12)）<br>(12) の表（中央への注意）<br>(13) の表（ぼかし）</td><td>・物を見ていたか（図で確かめる。物が真ん中の写真なら中央への注意の値も使う）<br>・ヘッドによる違い<br>・注意の上位 1/4 とランダムな 1/4 をぼかしたときの差と判定（(13) の表）。注意を向けた所を分類に使っていたと言えるか（考察1・2）</td></tr>
+        <tr><td><strong>Attention マップ</strong></td><td><code>c2_d10_fig_attn.png</code>（演習2 の (12)）<br>(12) の表（中央への Attention）<br>(13) の表（ぼかし）</td><td>・物を見ていたか（図で確かめる。物が真ん中の写真なら中央への Attention の値も使う）<br>・ヘッドによる違い<br>・Attention の上位 1/4 とランダムな 1/4 をぼかしたときの差と判定（(13) の表）。Attention を向けた所を分類に使っていたと言えるか（考察1・2）</td></tr>
       </table>
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
         <li>MEMBER_NO の順に、1人 2分（説明 1分半＋質問 1 つ）</li>
-        <li>聞き手は「どのヘッドが何を見ているか」「中央への注意は何%か」など、<strong>図と数値を問う質問</strong>を 1 つ</li>
+        <li>聞き手は「どのヘッドが何を見ているか」「中央への Attention は何%か」など、<strong>図と数値を問う質問</strong>を 1 つ</li>
         <li>提出：全部を「ファイル → ダウンロード → PDF ドキュメント」。名前は <code>AI_TD2_学籍番号_氏名.pdf</code> のまま</li>
       </ul>
     </div>
@@ -730,9 +948,9 @@ a.sub-item:hover {
     <div class="card standard">
       <table style="font-size:0.85rem">
         <tr><th style="width:14rem">ファイル</th><th>中身</th></tr>
-        <tr><td><code>AI_TD2_学籍番号_氏名.pdf</code></td><td>書きためた全部（第8回・第9回の分＋今日の1枚）。Google スライドからダウンロードした名前のまま</td></tr>
+        <tr><td><code>AI_TD2_学籍番号_氏名.pdf</code></td><td>書きためた全部（第8回・第9回の分＋今日の1枚＋<a href="#sec-hist" style="color:#4FC3F7">知識の受け継ぎ</a>の1枚）。Google スライドからダウンロードした名前のまま</td></tr>
         <tr><td><code>ex1.ipynb</code></td><td>問1〜6 とまとめクイズを実行したもの</td></tr>
-        <tr><td><code>ex2.ipynb</code></td><td>問7〜11・(12) の注意マップ・(13) ぼかし・まとめクイズ・考察を実行したもの</td></tr>
+        <tr><td><code>ex2.ipynb</code></td><td>問7〜11・(12) の Attention マップ・(13) ぼかし・まとめクイズ・考察を実行したもの</td></tr>
       </table>
       <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=56476" target="_blank" rel="noopener" style="color:#4FC3F7">「第10回 課題提出」</a>へ各自アップロード（期限：12/15（火）13:10）</div></div>
       <p style="font-size:0.82rem;color:#999;margin-top:0.4rem">クリアした問題の数はノートブックの記録（CSV）で確かめる。考察は自分の表の数値を引用しないと先へ進めない。</p>
@@ -750,14 +968,14 @@ a.sub-item:hover {
     <div class="card standard">
       <div class="card-header"><h3>問い：1 秒の加速度から、チームの誰が打ったか当てられるか。どの瞬間で見分けているか</h3></div>
       <button class="replay" data-replay="w10-punch">▶ もう一度</button>
-      <svg id="w10-punch" class="anim" viewBox="0 0 900 360" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="スマートフォンを持ってストレートを打つと加速度の波形が記録される。0.1秒ずつ10個に切って10語にし、CLSの注意で各区間をどれだけ見たかを出す"></svg>
+      <svg id="w10-punch" class="anim" viewBox="0 0 900 360" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="スマートフォンを持ってストレートを打つと加速度の波形が記録される。0.1秒ずつ10個に切って10語にし、CLSの Attention で各区間をどれだけ見たかを出す"></svg>
       <table style="font-size:0.85rem;margin-top:0.5rem">
         <tr><th style="width:9rem">項目</th><th>内容</th></tr>
         <tr><td>チーム</td><td><strong>3 人以上</strong>（1 人＝1 クラス）。記録はチームで取り、<strong>提出は一人ずつ</strong>（データは同じでよい・考察は自分で書く）</td></tr>
         <tr><td>記録</td><td>無料アプリ <strong>phyphox</strong>（iPhone・Android）の「加速度（重力なし）」。<strong>チームで同じスマートフォン 1 台・同じ持ち方</strong>（1 人 1 台だと、人ではなく機種の違いを当ててしまう）。1 人 <strong>3 回の計測 × 15 発</strong>ほど</td></tr>
         <tr><td>当てるもの</td><td>1 発（打つ瞬間をはさむ 1 秒・前後 0.5 秒ずつ）から、打った人（記号 A・B・C …）</td></tr>
-        <tr><td>比べるもの</td><td>数値 12 個＋kNN（第9回） vs 小さな Transformer（0.1 秒 ＝ 1 語・注意 1 層）× 5 シード。<strong>計測を 1 つずつテスト（評価）用にして</strong>（3 通り）全部の発で比べる</td></tr>
-        <tr><td>書くコード</td><td>1 行 × 2：注意の式（演習1 問5 と同じ）と CLS の行の取り出し（演習2 問11 と同じ）。計算は約 1 分</td></tr>
+        <tr><td>比べるもの</td><td>数値 12 個＋kNN（第9回） vs 小さな Transformer（0.1 秒 ＝ 1 語・Attention 1 層）× 5 シード。<strong>計測を 1 つずつテスト（評価）用にして</strong>（3 通り）全部の発で比べる</td></tr>
+        <tr><td>書くコード</td><td>1 行 × 2：Attention の式（演習1 問5 と同じ）と CLS の行の取り出し（演習2 問11 と同じ）。計算は約 1 分</td></tr>
         <tr><td>記録に加わらない人・まだの人</td><td><code>USE_EXAMPLE = True</code> で例のデータを使う。<strong>評価は同じ</strong></td></tr>
       </table>
       <div style="border:1px solid #FF6B6B;border-radius:8px;padding:0.6rem 0.9rem;margin:0.8rem 0;font-size:0.85rem">
@@ -785,7 +1003,7 @@ a.sub-item:hover {
       <div class="card-header" style="margin-top:1rem"><h3>例のデータでの結果（コンピュータで作った 3 人・教員が実行）</h3></div>
       <p style="font-size:0.85rem;color:#FFB800">例のデータは実際のパンチではない。人ごとの差・持ち方の変化・雑音を決めて入れてある。数字は手順の確認用で、実際の記録の正解率の目安にはならない。</p>
       <figure style="margin:0.6rem 0"><img src="img/w10_opt_wave.png" alt="例のデータの3人の波形" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(1) の図：細い線＝1 発、太い線＝平均。B は打つ瞬間に y が大きく出る（手首をひねる）。C は x の山が 2 つに分かれる（止める勢いのほうが大きい発で「打つ瞬間」がずれる。実際の記録でも起きる）</figcaption></figure>
-      <figure style="margin:0.6rem 0"><img src="img/w10_opt_attn.png" alt="例のデータでのCLSの注意" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(5) の図：棒＝CLS が各 0.1 秒を見た割合（どこも同じなら 10%）、線＝加速度の大きさ。3 人とも、打つ瞬間をはさむ 0.2 秒に 36〜47% が集まる</figcaption></figure>
+      <figure style="margin:0.6rem 0"><img src="img/w10_opt_attn.png" alt="例のデータでのCLSの Attention" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(5) の図：棒＝CLS が各 0.1 秒を見た割合（どこも同じなら 10%）、線＝加速度の大きさ。3 人とも、打つ瞬間をはさむ 0.2 秒に 36〜47% が集まる</figcaption></figure>
       <table style="font-size:0.85rem">
         <tr><th>表</th><th>例のデータの結果</th></tr>
         <tr><td>(4) 判定</td><td>kNN 62.2%・Transformer 81.5% → 差 19.3・SD 10.9・差÷SD 1.8「どちらとも言えない」（計測ごとには 65.8〜91.1% と大きく動く）</td></tr>
@@ -803,7 +1021,7 @@ a.sub-item:hover {
       </table>
       <ul class="point-list" style="font-size:0.85rem">
         <li>kNN と Transformer の勝ち負けは、データによって入れ替わる。5 通りとも、ばらばらに分けると正解率が上がった（リーク）</li>
-        <li>打つ瞬間を消すと大きく下がるのは、信号の大きい区間がなくなるため。注意の集まり方と矛盾しないが、大きく下がったことだけで「打つ瞬間で見分けた」とまでは言えない → 打つ前を消したときと比べる</li>
+        <li>打つ瞬間を消すと大きく下がるのは、信号の大きい区間がなくなるため。Attention の集まり方と矛盾しないが、大きく下がったことだけで「打つ瞬間で見分けた」とまでは言えない → 打つ前を消したときと比べる</li>
         <li><strong>自分たちのパンチでは、どうなるか？</strong> 当てたのは人か、持ち方か</li>
       </ul>
 <pre><span class="fn">cd</span> ~/AI_TD
@@ -814,7 +1032,7 @@ a.sub-item:hover {
       <table style="font-size:0.85rem;margin-top:0.5rem">
         <tr><th style="width:12rem">提出（一人ずつ）</th><th>中身</th></tr>
         <tr><td><code>opt_punch.ipynb</code></td><td>実行結果・予測・考察が残ったもの（(0) にチームのメンバーの学籍番号）</td></tr>
-        <tr><td><code>c2_d10_opt_slide.pdf</code></td><td>スライド 1 枚：(1) の波形の図・(5) の注意の図・(6) の表と、自分の判断を 1 行</td></tr>
+        <tr><td><code>c2_d10_opt_slide.pdf</code></td><td>スライド 1 枚：(1) の波形の図・(5) の Attention の図・(6) の表と、自分の判断を 1 行</td></tr>
       </table>
       <p style="font-size:0.82rem;color:#999;margin-top:0.3rem">例のデータで出しても、自分たちの記録で出しても、評価は同じ。</p>
       <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/mod/assign/view.php?id=56510" target="_blank" rel="noopener" style="color:#4FC3F7">「第10回 オプション課題 提出（任意）」</a>へ（標準課題とは別。期限：12/15（火）13:10）</div></div>
@@ -865,7 +1083,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     });
   });
 });
-// Ⅱ第10回のアニメーション（画面に入ると再生．「▶ もう一度」で最初から）
+// Ⅱ第10回のアニメーション（画面に入ると再生．「▶ もう一度」「▶ 再生」で最初から，「■ リセット」で最初の段に止める）
 // 数値は common/c2attn.py の例文「ねこ が さかな を たべた」から計算した値
 (function () {
   var NS = 'http://www.w3.org/2000/svg';
@@ -874,7 +1092,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
   var WORDS = ['ねこ', 'が', 'さかな', 'を', 'たべた'];
   var DIM = [{n: '動物', c: '#4DB6AC'}, {n: '食べ物', c: '#FF8A65'}, {n: 'つなぎ', c: '#9E9E9E'}, {n: '動作', c: '#B388FF'}];
   var WDIM = [0, 2, 1, 2, 3];   // 各単語の中身 V（1 つだけ 1）
-  // 問5 の注意 A ＝ softmax(QKᵀ/√4)
+  // 問5 の Attention A ＝ softmax(QKᵀ/√4)
   var A = [[0.18, 0.16, 0.18, 0.16, 0.33], [0.35, 0.16, 0.16, 0.16, 0.16], [0.18, 0.16, 0.18, 0.16, 0.33],
            [0.16, 0.16, 0.35, 0.16, 0.16], [0.29, 0.14, 0.29, 0.14, 0.14]];
   // 問8 のマスク付き（同じ Q・K に先を見ないマスク）
@@ -906,21 +1124,78 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function hidden(e) { e.style.opacity = 0; return e; }
 
-  function setup(id, run) {
+  // nSteps を渡すと ← → キーで 1 段ずつ進める（run の中で await ctx.step(ms) が段の区切り）
+  var STEPPERS = [], ACTIVE = null;   // ACTIVE：最後にボタンや図を押したアニメーション
+  function setup(id, run, nSteps) {
     var svg = document.getElementById(id);
     if (!svg) return;
-    var token = 0;
-    function play() {
-      var my = ++token;
+    var token = 0, st = {manual: false, target: 0, pos: 0, done: false, waiter: null};
+    var hint = null;
+    function show() { if (hint) hint.textContent = '← → キーで 1 段ずつ（' + (st.pos + 1) + ' / ' + (nSteps + 1) + '）'; }
+    function play(target) {   // target：すぐに済ませる段の数（null なら自動で最後まで）
+      var my = ++token, count = 0;
+      st.manual = target !== null; st.target = target || 0; st.pos = 0; st.done = false; st.waiter = null;
       svg.innerHTML = '';
-      run(svg, function () { return my === token; });
+      svg.classList.toggle('ff', st.target > 0);
+      var ctx = {
+        sleep: function (ms) { return svg.classList.contains('ff') ? Promise.resolve() : sleep(ms); },
+        later: function (fn, ms) { if (svg.classList.contains('ff')) fn(); else setTimeout(fn, ms); },
+        step: function (ms) {
+          if (my !== token) return new Promise(function () {});   // 古い再生は止めたまま
+          count++;
+          if (!st.manual) return sleep(ms).then(function () { if (my === token) { st.pos = count; show(); } });
+          if (count <= st.target) { st.pos = count; return Promise.resolve(); }
+          svg.classList.remove('ff');
+          show();
+          return new Promise(function (r) { st.waiter = r; }).then(function () { st.pos = count; show(); });
+        }
+      };
+      show();
+      Promise.resolve(run(svg, function () { return my === token; }, ctx)).then(function () {
+        if (my === token) { st.done = true; st.pos = count; svg.classList.remove('ff'); show(); }
+      });
     }
     var btn = document.querySelector('[data-replay="' + id + '"]');
-    if (btn) btn.addEventListener('click', play);
-    new IntersectionObserver(function (es, ob) {
-      if (es[0].isIntersecting) { play(); ob.disconnect(); }
-    }, {threshold: 0.4}).observe(svg);
+    var io = new IntersectionObserver(function (es, ob) {   // 画面に入ったら 1 回だけ自動で再生
+      if (es[0].isIntersecting) { play(null); ob.disconnect(); }
+    }, {threshold: 0.4});
+    if (btn) btn.addEventListener('click', function () { ACTIVE = svg; io.disconnect(); play(null); });
+    var rst = document.querySelector('[data-reset="' + id + '"]');
+    if (rst) rst.addEventListener('click', function () { ACTIVE = svg; io.disconnect(); play(0); });   // 最初の段で止める
+    svg.addEventListener('click', function () { ACTIVE = svg; });
+    if (nSteps && btn) {
+      hint = document.createElement('span');
+      hint.className = 'step-hint';
+      (rst || btn).after(hint);
+      STEPPERS.push({svg: svg, key: function (dir) {
+        if (dir > 0) {
+          if (st.waiter) { var r = st.waiter; st.waiter = null; st.target = st.pos + 1; r(); }
+          else if (!st.done) play(st.pos);   // 動いている段をすぐ終わらせて止める
+        } else {
+          play(Math.max(0, st.pos - 1));
+        }
+      }});
+    }
+    io.observe(svg);
   }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    var mid = innerHeight / 2, best = null, bd = Infinity;
+    STEPPERS.forEach(function (o) {   // 最後に押したものが見えていればそれ。なければ画面のまん中にいちばん近いもの
+      var a = o.svg.getBoundingClientRect();
+      if (o.svg === ACTIVE && a.bottom > 0 && a.top < innerHeight) { best = o; bd = -1; }
+      if (bd < 0) return;
+      var b = o.svg.getBoundingClientRect();
+      if (b.bottom < 0 || b.top > innerHeight) return;
+      var d = Math.abs((b.top + b.bottom) / 2 - mid);
+      if (d < bd) { bd = d; best = o; }
+    });
+    if (!best) return;
+    e.preventDefault();
+    best.key(e.key === 'ArrowRight' ? 1 : -1);
+  });
   function arrowDef(svg, id, color) {
     var defs = el('defs', {}, svg);
     var m = el('marker', {id: id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto'}, defs);
@@ -931,7 +1206,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     el('rect', {x: x - w / 2, y: y - 16, width: w, height: 30, rx: 7, fill: C.box, stroke: color || C.gray, 'stroke-width': 2}, g);
     return txt(label, {x: x, y: y + 4, 'font-size': 14}, g);
   }
-  function heat(v) {   // 0〜1 → 青→赤（注意マップと同じ向き）
+  function heat(v) {   // 0〜1 → 青→赤（Attention マップと同じ向き）
     var h = 240 - 240 * Math.min(1, Math.max(0, v));
     return 'hsl(' + h + ',85%,55%)';
   }
@@ -951,7 +1226,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     el('circle', {cx: x + s * 0.55, cy: y + s * 0.41, r: s * 0.018, fill: '#111'}, g);
     el('ellipse', {cx: x + s * 0.5, cy: y + s * 0.5, rx: s * 0.035, ry: s * 0.025, fill: '#111'}, g);
   }
-  // CLS の注意（例）：犬の顔に集まり，背景にぽつんと 1 か所
+  // CLS の Attention（例）：犬の顔に集まり，背景にぽつんと 1 か所
   function dogAttention(n) {
     var a = [], sum = 0;
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
@@ -964,12 +1239,391 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     return a.map(function (v) { return v / mx; });
   }
 
-  // ---------------- 1. 注意の 3 ステップ（問1〜3）
-  setup('w10-attn', async function (svg, alive) {
+  // ---------------- 歴史：Transformer から DINOv2 まで
+  setup('w10-hist', async function (svg, alive, ctx) {
+    var KIND = {text: {c: C.blue, n: '文章'}, img: {c: C.green, n: '写真'}, both: {c: C.gold, n: '写真＋文'}};
+    var ARCH = {CNN: '#FF8A65', RNN: '#4DB6AC', Attention: '#B388FF', Transformer: '#B388FF'};
+    var ROWS = [   // 年・名前・発表した人・データ・仕組み・新しい点・この授業
+      ['1980', 'Neocognitron', '福島邦彦（NHK 放送科学基礎研究所）', 'img', 'CNN', '小さな範囲を見る層を重ね、形を段階的に見つける', ''],
+      ['1989', 'LeNet', 'LeCun ら（AT&T ベル研究所）', 'img', 'CNN', '誤差逆伝播で CNN を学習し、手書きの数字を読む', ''],
+      ['1990', 'RNN', 'Elman（UC サンディエゴ）', 'text', 'RNN', '1 語ずつ読み、記憶を次の語へ渡して文を読む', ''],
+      ['1997', 'LSTM', 'Hochreiter・Schmidhuber', 'text', 'RNN', '記憶の門を付け、長い文でも前の情報を保つ', ''],
+      ['2012', 'AlexNet', 'Krizhevsky ら（トロント大学）', 'img', 'CNN', 'GPU で深い CNN を学習し、写真の分類で大差で優勝', ''],
+      ['2014', 'Attention', 'Bahdanau ら（モントリオール大学）', 'text', 'Attention', '訳す語ごとに、元の文のどこを見るかを重みで決める', ''],
+      ['2015', 'ResNet', 'He ら（Microsoft Research）', 'img', 'CNN', '入力を出力に足す近道で、152 層の深さを学習', '第9回'],
+      ['2017', 'Transformer', 'Vaswani ら（Google）', 'text', 'Transformer', 'RNN をやめ、全部の語を一度に見て並列に計算', ''],
+      ['2018', 'GPT', 'Radford ら（OpenAI）', 'text', 'Transformer', '次の単語を当てる練習で文章を学ぶ（先は見ない）', ''],
+      ['2018', 'BERT', 'Devlin ら（Google）', 'text', 'Transformer', '穴埋めで学習。先頭の CLS に文全体をまとめる', ''],
+      ['2020', 'GPT-3', 'Brown ら（OpenAI）', 'text', 'Transformer', '1750 億パラメータの LLM。例を見せるだけで課題をこなす', ''],
+      ['2020', 'ViT', 'Dosovitskiy ら（Google）', 'img', 'Transformer', '写真をパッチに切り、単語のように並べて読む', '第9回'],
+      ['2020', 'DeiT', 'Touvron ら（Facebook AI）', 'img', 'Transformer', '128 万枚だけで ViT を学習できるようにした', ''],
+      ['2021', 'CLIP', 'Radford ら（OpenAI）', 'both', 'Transformer', '写真と文の組 4 億で学習し、文で写真を分類する', ''],
+      ['2021', 'DINO', 'Caron ら（Facebook AI・Inria）', 'img', 'Transformer', 'ラベルなしで学習。CLS の Attention が物に集まる', ''],
+      ['2022', 'ChatGPT', 'OpenAI', 'text', 'Transformer', '人の評価で調整し、指示に従って会話で答える', ''],
+      ['2023', 'DINOv2', 'Oquab ら（Meta）', 'img', 'Transformer', 'ラベルなし 1.42 億枚。凍結のまま特徴に使える', '第9・10回'],
+      ['2023', 'LLaVA', 'Liu ら（ウィスコンシン大学・Microsoft）', 'both', 'Transformer', 'CLIP の写真の部分を文章の AI につないで会話', ''],
+      ['2025', 'SigLIP 2', 'Tschannen ら（Google DeepMind）', 'both', 'Transformer', 'CLIP を改良。写真と文の組を 1 組ずつ判定する', '第8回'],
+      ['2025', 'DINOv3', 'Siméoni ら（Meta）', 'img', 'Transformer', 'DINOv2 を 70 億パラメータ・17 億枚に拡大', ''],
+      ['2026', '生成 AI', 'OpenAI・Google・Anthropic など', 'both', 'Transformer', '写真も読み会話で答える。写真側 ViT・文章側 GPT 型', 'ゴール']
+    ];
+    var EXPL = [["写真の小さな範囲（数画素の四方）だけを見て線や角を見つける層と、少しずれても同じと見なす層を交互に重ねる", "上の層ほど広い範囲の形（目・顔）が分かる。ネコの視覚の研究がヒント。今の CNN と同じ形だが、誤差逆伝播では学習していない"], ["Neocognitron と同じ形を、誤差逆伝播（正解とのずれから重みを直す）で学習した最初の CNN", "小さな窓の重みを写真全体で使い回す（畳み込み）ので重みが少ない。米国の郵便番号の手書き数字を読み、後に小切手の読み取りにも使われた"], ["文を 1 語ずつ順に読み、読んだ内容を「記憶」のベクトルにまとめて次の語へ渡す。最後の記憶が文全体のまとめになる", "弱点：前の語から順に計算するので並列にできない。遠い前の語の情報は、学習の信号が届かず薄れて消えやすい"], ["RNN の記憶に「入れる・忘れる・出す」を決める 3 つの門を付けた。必要な情報を何十語も先まで保てる", "2010 年代の音声認識や翻訳（Google 翻訳など）で広く使われた"], ["ImageNet（128 万枚・1000 クラス）の大会で、上位 5 つに正解がない誤り率を 26% → 15% に下げ、2 位に大差で勝った", "8 層の CNN を GPU 2 枚で学習し、ReLU・ドロップアウト・データ拡張を使った。ここから深層学習のブームが始まった"], ["それまでの RNN の翻訳は、元の文全体を 1 つのベクトルに詰めてから訳したので、長い文ほど訳が崩れた", "訳す 1 語ごとに「元の文のどの語を見るか」の重みを計算し、その重みで元の語のベクトルを混ぜて使うようにした ＝ Attention の始まり"], ["層を深くすると、かえって学習がうまくいかなかった。各ブロックの出力に入力をそのまま足す「近道」（残差接続）を付けた", "152 層まで深くでき、ImageNet の誤り率 3.6%（人は約 5%）。Transformer の各層にも同じ近道が入っている"], ["RNN をやめ、Self-Attention（全部の語が全部の語を一度に見る）だけで翻訳した。論文名は「Attention だけあればよい」", "語を順番に処理しないので GPU で並列に計算でき、速く大きく学習できる。マルチヘッド・位置の情報・近道を組み合わせた"], ["Transformer の後半（デコーダ）だけを使い、大量の文章で「次の単語を当てる」練習をしてから、各課題に合わせて学習し直す", "後ろの単語を見ないマスク（問8）を使う。GPT-2・GPT-3 と大きくしていき、ChatGPT につながった"], ["Transformer の前半（エンコーダ）だけを使い、文の一部の単語を隠して当てる「穴埋め」で事前学習。前後の両方を見られる", "先頭に CLS という語を足し、文全体のまとめにして分類に使った ＝ DINOv2 の CLS と同じ考え"], ["GPT を 1750 億パラメータまで大きくし、大量の文章で次の単語を当てる練習をした ＝ 大規模言語モデル（LLM）", "例をいくつか文の中で見せるだけで、学習し直さなくても翻訳・質問の答えなど多くの課題ができた（few-shot）"], ["写真を 16×16 画素のパッチに切り、各パッチを 1 語として並べ、BERT と同じく CLS を付けて Transformer に入れた", "CNN の「近くだけ見る」仕組みがないので少ない写真では CNN に負けるが、3 億枚で事前学習すると CNN に並ぶか上回った"], ["ViT は大量の写真が必要だった。強いデータ拡張と、CNN を先生にしてその答えをまねる「蒸留」を工夫した", "ImageNet の 128 万枚だけで、GPU 8 枚・約 3 日で CNN に並ぶ ViT を学習できた。ViT-S・ViT-Ti の大きさはここで決まった"], ["ネットから集めた写真と説明文 4 億組で、「この写真とこの文は組か」を当てる練習をした", "写真と文を同じ空間のベクトルにするので、「〇〇の写真」という文と比べるだけで、学習していないクラスも分類できる（ゼロショット）"], ["ラベルを使わない学習（自己教師あり）。同じ写真から切り抜いた大小の部分を先生役と生徒役の 2 つの ViT に入れ、出力をそろえる", "先生は生徒の重みのゆっくりした平均。学習後、教えていないのに CLS の Attention が物の輪郭に集まった（今日の Attention マップ）"], ["GPT-3.5 を、人が書いた良い答えと、人がつけた答えの良し悪しで調整した（RLHF：人の評価を使う強化学習）", "指示に従って会話で答えるようになり、生成 AI が一気に広まった。作り方の論文は前身の InstructGPT（Ouyang ら・2022）"], ["DINO を大きくした。ネットの写真から重複を除き、ImageNet などに似た 1.42 億枚を自動で選んで学習した", "最大の ViT-g を学習し、S・B・L は g の出力をまねて（蒸留）作った。凍結したまま分類・物の位置・奥行きなど多くの課題に使える"], ["CLIP の写真の部分（ViT）が出したパッチのベクトルを、線形の層で単語のベクトルに直し、文章の AI（GPT 型）に単語として渡す", "写真と「指示・答え」の組で学習し、写真について会話できるようにした。公開された「写真も読む生成 AI」の基本の形"], ["CLIP の「組か」の当て方を、全部の組を比べる softmax から 1 組ずつの sigmoid に変えた（SigLIP・2023）", "さらに多言語・物の位置の学習などを足した改良版。第8回のゼロショットで使った"], ["DINOv2 をさらに 70 億パラメータ・17 億枚に大きくした", "長く学習するとパッチごとの特徴が崩れる問題を、学習中の特徴どうしの関係を保つ工夫（Gram anchoring）で防いだ"], ["文章と写真を両方読んで答える生成 AI（GPT・Gemini・Claude など）。写真をパッチに切って ViT の系統で読み、GPT の系統の Transformer で 1 語ずつ答えを作る", "作りの詳しい論文は公開されていない。公開された同じ種類のモデル（LLaVA、SigLIP を写真の部分に使う Gemma 3 など）は、この形をとっている"]];   // 各行のくわしい説明（2 行）
+    var Y0 = 82, DY = 27, LX = 140, BY = Y0 + ROWS.length * DY;
+    txt('CNN・RNN から 2026 年の生成 AI まで ― だれが発表し、何が新しいか', {x: 450, y: 24, 'font-size': 15, 'font-weight': 700}, svg);
+    ['text', 'img', 'both'].forEach(function (k, i) {
+      el('circle', {cx: 250 + i * 100, cy: 48, r: 5, fill: KIND[k].c}, svg);
+      txt(KIND[k].n + 'の AI', {x: 260 + i * 100, y: 52, 'text-anchor': 'start', 'font-size': 11, fill: C.sub}, svg);
+    });
+    txt('左の色 ＝ 仕組み：CNN・RNN・Attention／Transformer', {x: 560, y: 52, 'text-anchor': 'start', 'font-size': 11, fill: C.sub}, svg);
+    var spine = el('line', {x1: LX, y1: Y0 - 12, x2: LX, y2: Y0 - 12, stroke: '#444', 'stroke-width': 2}, svg);
+    var hl = hidden(el('rect', {x: 8, y: 0, width: 884, height: DY - 3, rx: 5, fill: '#2a2a2a'}, svg));
+    var box = el('rect', {x: 8, y: BY, width: 884, height: 92, rx: 8, fill: '#1b1b1b', stroke: '#444'}, svg);
+    var cap = txt('', {x: 24, y: BY + 22, 'text-anchor': 'start', 'font-size': 13, 'font-weight': 700, fill: C.gold}, svg);
+    var d1 = txt('', {x: 24, y: BY + 50, 'text-anchor': 'start', 'font-size': 12.5}, svg);
+    var d2 = txt('', {x: 24, y: BY + 74, 'text-anchor': 'start', 'font-size': 12.5}, svg);
+    for (var i = 0; i < ROWS.length && alive(); i++) {
+      var r = ROWS[i], y = Y0 + i * DY, k = KIND[r[3]], g = el('g', {}, svg);
+      hl.setAttribute('y', y - DY / 2 + 1); fade(hl, 1);
+      txt(r[0], {x: 16, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: C.sub}, g);
+      el('rect', {x: 54, y: y - 9, width: 74, height: 18, rx: 4, fill: 'none', stroke: ARCH[r[4]]}, g);
+      txt(r[4], {x: 91, y: y + 4, 'font-size': 10, fill: ARCH[r[4]]}, g);
+      el('circle', {cx: LX, cy: y, r: 6, fill: k.c}, g);
+      txt(r[1], {x: 154, y: y + 5, 'text-anchor': 'start', 'font-size': 13, 'font-weight': 700, fill: k.c}, g);
+      txt(r[2], {x: 262, y: y + 4, 'text-anchor': 'start', 'font-size': 10.5, fill: C.sub}, g);
+      txt(r[5], {x: 482, y: y + 4, 'text-anchor': 'start', 'font-size': 11.5}, g);
+      if (r[6]) {
+        el('rect', {x: 822, y: y - 9, width: 70, height: 18, rx: 9, fill: 'none', stroke: C.red}, g);
+        txt(r[6], {x: 857, y: y + 4, 'font-size': 11, fill: C.red}, g);
+      }
+      hidden(g); fade(g, 1, 500);
+      spine.style.transition = 'all 500ms';
+      spine.setAttribute('y2', y);
+      cap.textContent = r[0] + ' 年　' + r[1] + '　' + r[2];
+      d1.textContent = EXPL[i][0]; d2.textContent = EXPL[i][1];
+      if (i < ROWS.length - 1) { await ctx.step(4000); if (!alive()) return; }
+    }
+    if (!alive()) return;
+    await ctx.sleep(4000); if (!alive()) return;
+    fade(hl, 0);
+    cap.textContent = 'まとめ';
+    d1.textContent = '写真は CNN、文章は RNN が中心だった → Attention だけの Transformer が生まれ、写真にも広がり、2026 年の生成 AI で写真と文章の枝が合流した';
+    d2.textContent = '赤い枠 ＝ この授業で使ったモデルとゴール（第9回は CNN の ResNet と Transformer の ViT・DINOv2 を比べた）';
+  }, 20);
+
+  // ---------------- ViT の名前の読み方：/32・/16・/14
+  setup('w10-vitsize', async function (svg, alive, ctx) {
+    var PX = 40, PY = 60, S = 224;                 // 1 画素 ＝ 1 単位で描く
+    var PS = [[32, '例：ViT-B/32（CLIP にもある）'], [16, '第9回 ViT-B/16・第8回 SigLIP 2'], [14, '第9・10回 DINOv2（ViT-S/14）']];
+    var MAXP = 257 * 257, BX = 330, BW = 330;
+    txt('ViT-B/16 の読み方 ― B ＝ 大きさ（下の表）、/16 ＝ パッチの 1 辺の画素', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    dog(svg, PX, PY, S);
+    txt('224 × 224 画素', {x: PX + S / 2, y: PY + S + 20, 'font-size': 12, fill: C.sub}, svg);
+    var grid = el('g', {}, svg);
+    var cap = txt('同じ写真を、パッチの大きさを変えて切る', {x: 450, y: 330, 'font-size': 14}, svg);
+    function drawGrid(p) {
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      for (var v = p; v < S; v += p) {
+        el('line', {x1: PX + v, y1: PY, x2: PX + v, y2: PY + S, stroke: '#000', 'stroke-width': 1.2}, grid);
+        el('line', {x1: PX, y1: PY + v, x2: PX + S, y2: PY + v, stroke: '#000', 'stroke-width': 1.2}, grid);
+      }
+    }
+    await ctx.step(1200); if (!alive()) return;
+    for (var i = 0; i < PS.length && alive(); i++) {
+      var p = PS[i][0], n = S / p, tok = n * n + 1, pairs = tok * tok, y = 80 + i * 80, g = el('g', {}, svg);
+      drawGrid(p);
+      txt('/' + p, {x: BX - 20, y: y + 22, 'text-anchor': 'end', 'font-size': 24, 'font-weight': 700, fill: C.gold}, g);
+      txt(p + ' × ' + p + ' 画素 → ' + n + ' × ' + n + ' ＝ ' + (n * n) + ' 枚 ＋ CLS ＝ ' + tok + ' 語', {x: BX, y: y + 4, 'text-anchor': 'start', 'font-size': 13}, g);
+      var bar = el('rect', {x: BX, y: y + 14, width: 0, height: 14, fill: C.purple}, g);
+      txt('Attention の組 ' + tok + ' × ' + tok + ' ＝ ' + pairs.toLocaleString(), {x: BX + pairs / MAXP * BW + 8, y: y + 26, 'text-anchor': 'start', 'font-size': 12, fill: C.purple}, g);
+      txt(PS[i][1], {x: BX, y: y + 46, 'text-anchor': 'start', 'font-size': 11, fill: i ? C.red : C.sub}, g);
+      hidden(g); fade(g, 1);
+      await ctx.sleep(30);
+      grow(bar, 'width', pairs / MAXP * BW, 700);
+      cap.textContent = '/' + p + '：パッチ ' + (n * n) + ' 枚';
+      if (i < PS.length - 1) { await ctx.step(1600); if (!alive()) return; }
+    }
+    if (!alive()) return;
+    cap.textContent = 'パッチが細かいほど細かい所まで見えるが、Attention の計算は語の数の 2 乗で増える';
+  }, 3);
+
+  // ---------------- 0. Vision Transformer の流れ（写真 → パッチ → ベクトル → 12 層 → 分類）
+  setup('w10-vit', async function (svg, alive, ctx) {
+    var N = 4, S = 200, P = S / N, PX = 30, PY = 70;           // 図は 4 × 4（本物は 16 × 16）
+    var TX = 270, TY = 80, TS = 28, TG = 36, VH = 10, ND = 6;   // 語の並び・ベクトルのます
+    var defs = arrowDef(svg, 'w10mv', C.gray);
+    txt('Vision Transformer（DINOv2）が写真を読む流れ', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    dog(svg, PX, PY, S);
+    var cap = txt('', {x: 450, y: 350, 'font-size': 14}, svg);
+    var sub = txt('', {x: 450, y: 374, 'font-size': 12, fill: C.sub}, svg);
+    var under = txt('224 × 224 画素の写真', {x: PX + S / 2, y: PY + S + 22, 'font-size': 12, fill: C.sub}, svg);
+    cap.textContent = '写真を 1 枚入れる';
+    sub.textContent = '文章の Transformer は単語の列を読む。写真も「単語の列」にすれば同じ計算が使える';
+    await ctx.step(1600); if (!alive()) return;
+    // ① パッチに切る
+    var grid = el('g', {}, svg), nums = el('g', {}, svg);
+    for (var i = 1; i < N; i++) {
+      el('line', {x1: PX + i * P, y1: PY, x2: PX + i * P, y2: PY + S, stroke: '#000', 'stroke-width': 2}, grid);
+      el('line', {x1: PX, y1: PY + i * P, x2: PX + S, y2: PY + i * P, stroke: '#000', 'stroke-width': 2}, grid);
+    }
+    for (i = 0; i < N * N; i++) txt(String(i + 1), {x: PX + (i % N) * P + 9, y: PY + Math.floor(i / N) * P + 14, 'font-size': 10, fill: '#fff'}, nums);
+    hidden(grid); hidden(nums); fade(grid, 1); fade(nums, 1);
+    cap.textContent = '① 写真を小さな正方形（パッチ）に切る';
+    sub.textContent = '図は 4 × 4 ＝ 16 枚。DINOv2 は 14 × 14 画素ずつ切るので 16 × 16 ＝ 256 枚';
+    under.textContent = '左上から 1, 2, 3 … と番号';
+    await ctx.step(1800); if (!alive()) return;
+    // ② 1 列に並べる
+    cap.textContent = '② パッチを番号の順に 1 列に並べる ＝ 16 語の「文」';
+    sub.textContent = '1 枚のパッチが、文章の 1 単語にあたる';
+    var colX = function (j) { return TX + j * TG; };            // j＝0 は CLS の場所
+    var tiles = [];
+    for (var j = 0; j < N * N && alive(); j++) {
+      var r = Math.floor(j / N), c = j % N, sc = TS / P;
+      var cp = el('clipPath', {id: 'w10v' + j}, defs);
+      el('rect', {x: PX + c * P, y: PY + r * P, width: P, height: P}, cp);
+      var g = el('g', {}, svg), inner = el('g', {'clip-path': 'url(#w10v' + j + ')'}, g);
+      dog(inner, PX, PY, S);
+      el('rect', {x: PX + c * P, y: PY + r * P, width: P, height: P, fill: 'none', stroke: '#000', 'stroke-width': 2}, g);
+      g.style.transformOrigin = '0 0';
+      tiles.push(g);
+      await ctx.sleep(20);
+      g.style.transition = 'transform 700ms ease';
+      g.style.transform = 'translate(' + (colX(j + 1) - (PX + c * P) * sc) + 'px,' + (TY - (PY + r * P) * sc) + 'px) scale(' + sc + ')';
+      await ctx.sleep(120);
+    }
+    if (!alive()) return;
+    await ctx.step(1500); if (!alive()) return;
+    // ③ ベクトルに変える
+    cap.textContent = '③ 各パッチの画素を、線形の層で数の並び（ベクトル）に変える';
+    sub.textContent = '14 × 14 画素 × 3 色 ＝ 588 個の数 → 384 個の数（DINOv2-small）。図のますは 384 個のかわり';
+    var cells = [];
+    function vec(j, hue) {
+      var col = [];
+      for (var k = 0; k < ND; k++) {
+        var h = (hue + k * 47 + j * 13) % 360;
+        var e = el('rect', {x: colX(j), y: TY + TS + 8 + k * VH, width: TS, height: VH - 1, fill: 'hsl(' + h + ',55%,45%)'}, svg);
+        hidden(e); col.push(e);
+      }
+      return col;
+    }
+    for (j = 1; j <= N * N && alive(); j++) {
+      cells[j] = vec(j, j * 23);
+      el('path', {d: 'M' + (colX(j) + TS / 2) + ' ' + (TY + TS + 1) + ' v6', stroke: C.gray, 'stroke-width': 1}, svg);
+      cells[j].forEach(function (e) { fade(e, 1, 300); });
+      await ctx.sleep(80);
+    }
+    if (!alive()) return;
+    await ctx.step(1500); if (!alive()) return;
+    // ④ CLS を付ける
+    cap.textContent = '④ 先頭に CLS（クラストークン）を 1 語足す ＝ 17 語（本物は 257 語）';
+    sub.textContent = 'CLS は学級委員：写真のどこの担当でもなく、12 層のあいだに全パッチの話を聞いて 1 つにまとめる';
+    var cls = el('g', {}, svg);
+    el('rect', {x: colX(0), y: TY, width: TS, height: TS, rx: 4, fill: C.purple}, cls);
+    txt('CLS', {x: colX(0) + TS / 2, y: TY + 18, 'font-size': 10, fill: '#111', 'font-weight': 700}, cls);
+    hidden(cls); fade(cls, 1);
+    cells[0] = vec(0, 270);
+    cells[0].forEach(function (e) { e.setAttribute('fill', '#555'); fade(e, 1); });
+    await ctx.step(1500); if (!alive()) return;
+    // ⑤ 位置を足す
+    cap.textContent = '⑤ 各語に「何番目か」の情報（位置のベクトル）を足す';
+    sub.textContent = 'Attention の計算は語の順番を見ないので、どこのパッチかを足しておく（問6）';
+    var tags = el('g', {}, svg);
+    for (j = 0; j <= N * N; j++) txt('+' + j, {x: colX(j) + TS / 2, y: TY - 8, 'font-size': 10, fill: C.gold}, tags);
+    hidden(tags); fade(tags, 1);
+    await ctx.step(1500); if (!alive()) return;
+    // ⑥ 12 層
+    var BY = 196, BH = 80;
+    var box = el('rect', {x: TX - 10, y: BY, width: colX(N * N) + TS + 10 - (TX - 10), height: BH, rx: 8, fill: '#1d1830', stroke: C.purple}, svg);
+    var lab = txt('', {x: TX, y: BY + 18, 'text-anchor': 'start', 'font-size': 12, fill: C.purple}, svg);
+    var BR = colX(N * N) + TS;
+    function pill(x, w, label, color) {
+      var g = el('g', {}, svg);
+      el('rect', {x: x, y: BY + 6, width: w, height: 18, rx: 9, fill: C.box, stroke: color}, g);
+      txt(label, {x: x + w / 2, y: BY + 19, 'font-size': 11, fill: color}, g);
+      return g;
+    }
+    var pSA = pill(BR - 250, 150, '① Self-Attention', C.gold), pMLP = pill(BR - 90, 90, '② MLP', C.sub);
+    el('path', {d: 'M' + (BR - 98) + ' ' + (BY + 15) + ' h4', stroke: C.gray, 'stroke-width': 2, 'marker-end': 'url(#w10mv)'}, svg);
+    cap.textContent = '⑥ Transformer の層を 12 回通す：1 層は ① Self-Attention → ② MLP';
+    sub.textContent = '① 全部の語どうしの関係の深さ（重み）を調べ、その割合でベクトルを混ぜる（線）　② 1 語ずつ別々に計算';
+    var arcs = el('g', {}, svg);
+    for (var L = 1; L <= 12 && alive(); L++) {
+      lab.textContent = 'Transformer の層　第 ' + L + ' 層 / 12';
+      while (arcs.firstChild) arcs.removeChild(arcs.firstChild);
+      var from = L % 2 ? 0 : 1 + ((L * 5) % (N * N));
+      for (j = 0; j <= N * N; j++) {
+        if (j === from) continue;
+        var xa = colX(from) + TS / 2, xb = colX(j) + TS / 2, w = 0.3 + 0.7 * Math.abs(Math.sin(j * 1.7 + L));
+        el('path', {d: 'M' + xa + ' ' + (BY + BH - 6) + ' Q' + (xa + xb) / 2 + ' ' + (BY + 26) + ' ' + xb + ' ' + (BY + BH - 6),
+          fill: 'none', stroke: from ? C.blue : C.purple, 'stroke-width': w * 2, opacity: w}, arcs);
+      }
+      for (j = 0; j <= N * N; j++) cells[j].forEach(function (e, k) {
+        e.style.transition = 'fill 300ms';
+        e.setAttribute('fill', 'hsl(' + ((j * 31 + k * 53 + L * 29) % 360) + ',' + (40 + L * 3) + '%,' + (40 + (L % 3) * 5) + '%)');
+      });
+      await ctx.sleep(L === 1 ? 900 : 260);
+    }
+    if (!alive()) return;
+    lab.textContent = '12 層を通った';
+    while (arcs.firstChild) arcs.removeChild(arcs.firstChild);
+    await ctx.step(1500); if (!alive()) return;
+    // ⑦ 鍵は Self-Attention
+    cap.textContent = '⑦ 鍵は Self-Attention：パッチどうしがベクトルを受け渡すのは ① だけ';
+    sub.textContent = '② MLP は 1 語ずつ。① がなければ 7 番は自分の 14 × 14 画素しか知らず、犬の顔の一部とわからない';
+    pSA.querySelector('rect').setAttribute('fill', '#3a2f10');
+    pSA.querySelector('rect').setAttribute('stroke-width', 2.5);
+    fade(pMLP, 0.4);
+    var mx = colX(7) + TS / 2;                       // 7 番（犬の目）のパッチが周りを見る
+    var ring = el('rect', {x: colX(7) - 3, y: TY - 3, width: TS + 6, height: TS + 6, rx: 4, fill: 'none', stroke: C.gold, 'stroke-width': 2}, svg);
+    for (j = 0; j <= N * N && alive(); j++) {
+      if (j === 7) continue;
+      var near = [6, 10, 11].indexOf(j) >= 0, xb2 = colX(j) + TS / 2;
+      el('path', {d: 'M' + mx + ' ' + (BY + BH - 6) + ' Q' + (mx + xb2) / 2 + ' ' + (BY + 30) + ' ' + xb2 + ' ' + (BY + BH - 6),
+        fill: 'none', stroke: C.gold, 'stroke-width': near ? 2.5 : 0.8, opacity: near ? 0.95 : 0.35}, arcs);
+      await ctx.sleep(60);
+    }
+    lab.textContent = '例：7 番（目）が、まわりの顔のパッチを見る';
+    lab.setAttribute('fill', C.gold);
+    await ctx.step(2000); if (!alive()) return;
+    while (arcs.firstChild) arcs.removeChild(arcs.firstChild);
+    ring.remove(); fade(pMLP, 1);
+    pSA.querySelector('rect').setAttribute('fill', C.box);
+    lab.setAttribute('fill', C.purple); lab.textContent = '12 層を通った';
+    // ⑦ CLS で分類
+    cap.textContent = '⑧ 最後に CLS のベクトルだけを取り出し、分類の層でクラスの確率にする';
+    sub.textContent = 'CLS ＝ 12 層で混ぜ込んだ写真全体の要約（384 個の数）。分類の層は第9回で自分の写真で学習した最後の層';
+    var cx = colX(0) + TS / 2;
+    el('path', {d: 'M' + cx + ' ' + (BY + BH) + ' V' + (BY + BH + 22), stroke: C.purple, 'stroke-width': 2, 'marker-end': 'url(#w10mv)'}, svg);
+    var out = el('g', {}, svg);
+    el('rect', {x: cx + 20, y: BY + BH + 6, width: 250, height: 30, rx: 6, fill: '#14231a', stroke: C.green}, out);
+    txt('分類の層 → 犬 92%・猫 6%・…', {x: cx + 145, y: BY + BH + 26, 'font-size': 13, fill: C.green}, out);
+    el('path', {d: 'M' + (cx + 4) + ' ' + (BY + BH + 21) + ' H' + (cx + 18), stroke: C.green, 'stroke-width': 2}, out);
+    hidden(out); fade(out, 1, 600);
+    cells[0].forEach(function (e) { e.setAttribute('stroke', '#fff'); e.setAttribute('stroke-width', 1); });
+  }, 8);
+
+  // ---------------- ViT：関係の深さ（内積）を調べ、その割合でベクトルを混ぜる
+  setup('w10-mix', async function (svg, alive, ctx) {
+    // 2 個の数の q・k（本物は 1 ヘッド 64 個）．V は 3 つの特徴（犬らしさ・茶色・背景）
+    var P = [
+      {n: '耳', c: '#FFB74D', k: [0.7, 0.7], v: [0.3, 0.8, 0.0]},
+      {n: '顔', c: '#FF8A65', k: [1.0, 0.1], v: [1.0, 0.7, 0.0]},
+      {n: '体', c: '#BCAAA4', k: [0.3, 1.0], v: [0.8, 0.9, 0.0]},
+      {n: '空', c: '#4FC3F7', k: [-0.8, 0.5], v: [0.0, 0.0, 1.0]},
+      {n: '草', c: '#81C784', k: [-0.6, -0.7], v: [0.0, 0.1, 1.0]}];
+    var Q = [1.2, 0.5], FEAT = ['犬らしさ', '茶色', '背景'];
+    var S = P.map(function (p) { return Q[0] * p.k[0] + Q[1] * p.k[1]; });
+    var E = S.map(function (s) { return Math.exp(s / Math.SQRT2); });
+    var tot = E.reduce(function (a, b) { return a + b; }, 0);
+    var W = E.map(function (e) { return e / tot; });
+    var OX = 140, OY = 245, SC = 88;   // 平面の原点と 1 の長さ（画素）
+    var defs = el('defs', {}, svg);
+    P.concat([{c: C.red}]).forEach(function (p, i) {
+      var m = el('marker', {id: 'w10x' + i, markerWidth: 10, markerHeight: 10, refX: 7, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse'}, defs);
+      el('path', {d: 'M0 0 L8 4 L0 8 Z', fill: p.c}, m);
+    });
+    txt('関係の深さ ＝ 内積 ― 耳のパッチは、どのパッチとの関係が深い？', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    var cap = txt('', {x: 450, y: 368, 'font-size': 14}, svg);
+    var sub = txt('', {x: 450, y: 390, 'font-size': 12, fill: C.sub}, svg);
+    // 左：q・k の平面
+    var plane = el('g', {}, svg);
+    el('rect', {x: 15, y: 50, width: 270, height: 290, rx: 8, fill: C.box, stroke: '#333'}, plane);
+    el('line', {x1: 25, y1: OY, x2: 275, y2: OY, stroke: '#444'}, plane);
+    el('line', {x1: OX, y1: 60, x2: OX, y2: 330, stroke: '#444'}, plane);
+    txt('矢印 1 本 ＝ 1 つのベクトル（横・縦の数 2 個）', {x: 150, y: 70, 'font-size': 11, fill: C.sub}, plane);
+    txt('本物の q・k は数 64 個（2 個にして図にした）', {x: 150, y: 86, 'font-size': 11, fill: C.sub}, plane);
+    var arrows = P.map(function (p, i) {
+      var x = OX + p.k[0] * SC, y = OY - p.k[1] * SC, g = hidden(el('g', {}, svg));
+      el('line', {x1: OX, y1: OY, x2: x, y2: y, stroke: p.c, 'stroke-width': 2.5, 'marker-end': 'url(#w10x' + i + ')'}, g);
+      txt('k ' + p.n + ' (' + p.k[0] + ', ' + p.k[1] + ')', {x: p.k[0] < 0 ? x : x + 6, y: p.k[0] < 0 ? (p.k[1] < 0 ? y + 18 : y - 10) : y - 4, 'text-anchor': p.k[0] < 0 ? 'middle' : 'start', 'font-size': 11, fill: p.c}, g);
+      return g;
+    });
+    var qa = hidden(el('g', {}, svg));
+    el('line', {x1: OX, y1: OY, x2: OX + Q[0] * SC, y2: OY - Q[1] * SC, stroke: C.red, 'stroke-width': 3.5, 'marker-end': 'url(#w10x5)'}, qa);
+    txt('赤 q ＝ 耳の問いかけ (1.2, 0.5)', {x: 275, y: 118, 'text-anchor': 'end', 'font-size': 12, fill: C.red, 'font-weight': 700}, qa);
+    txt('q', {x: OX + Q[0] * SC + 8, y: OY - Q[1] * SC + 4, 'text-anchor': 'start', 'font-size': 13, fill: C.red, 'font-weight': 700}, qa);
+    cap.textContent = '各パッチは q（何を探しているか）と k（自分は何か）の 2 つのベクトルを持つ';
+    sub.textContent = '図は、耳の q（赤）1 本と、耳・顔・体・空・草の k 5 本。耳の q を 5 本の k と 1 つずつ比べる';
+    for (var i = 0; i < P.length; i++) { fade(arrows[i], 1); await ctx.sleep(250); }
+    fade(qa, 1);
+    await ctx.step(2500); if (!alive()) return;
+    // 中：内積
+    var MX = 298, RY = 100, RD = 46, BX = 540, BU = 150;
+    txt('① 内積（関係の深さ）', {x: 420, y: 72, fill: C.gold, 'font-size': 13, 'font-weight': 700}, svg);
+    cap.textContent = '① 内積：同じ位置の数どうしをかけて足す → 向きがそろうほど大きい';
+    sub.textContent = '同じ向き → 大きい／直角 → 0／反対向き → マイナス。顔・耳・体が大きく、空・草はマイナス';
+    var rows = [];
+    for (i = 0; i < P.length && alive(); i++) {
+      var y = RY + i * RD, p = P[i];
+      arrows.forEach(function (a, j) { a.style.opacity = j === i ? 1 : 0.2; });
+      el('rect', {x: MX, y: y - 13, width: 30, height: 26, rx: 5, fill: p.c}, svg);
+      txt(p.n, {x: MX + 15, y: y + 5, fill: '#111', 'font-weight': 700}, svg);
+      var calc = hidden(txt(Q[0] + '×' + p.k[0] + ' ＋ ' + Q[1] + '×' + p.k[1] + ' ＝ ' + S[i].toFixed(2),
+        {x: MX + 38, y: y + 5, 'text-anchor': 'start', 'font-size': 11.5, fill: S[i] < 0 ? C.sub : C.gold}, svg));
+      fade(calc, 1);
+      rows.push(y);
+      await ctx.sleep(700);
+    }
+    arrows.forEach(function (a) { a.style.opacity = 1; });
+    await ctx.step(2500); if (!alive()) return;
+    // ② softmax → 割合
+    txt('② 割合（合計 1）', {x: 580, y: 72, fill: C.blue, 'font-size': 13, 'font-weight': 700}, svg);
+    cap.textContent = '② √d で割って softmax → 全部足すと 1 の「割合」（重み）にする';
+    sub.textContent = 'マイナスの空・草も 0 にはならないが、割合は小さい';
+    for (i = 0; i < P.length && alive(); i++) {
+      var b = el('rect', {x: BX, y: rows[i] - 8, width: 0, height: 16, fill: C.blue, opacity: 0.85}, svg);
+      await ctx.sleep(30);
+      grow(b, 'width', W[i] * BU, 500);
+      var t = hidden(txt(W[i].toFixed(2), {x: BX + 5 + W[i] * BU, y: rows[i] + 5, 'text-anchor': 'start', 'font-size': 12, fill: C.blue}, svg));
+      ctx.later(function (e) { fade(e, 1); }.bind(null, t), 450);
+      await ctx.sleep(250);
+    }
+    await ctx.step(2500); if (!alive()) return;
+    // ③ 割合で V を混ぜ、耳のベクトルに足す
+    var RX = 642, FX = 702, U = 100;
+    el('rect', {x: 628, y: 50, width: 262, height: 240, rx: 8, fill: '#14231a', stroke: C.green}, svg);
+    txt('③ 耳の新しいベクトル', {x: 759, y: 70, fill: C.green, 'font-size': 13, 'font-weight': 700}, svg);
+    txt('灰色 ＝ 元の耳　色 ＝ 混ざった分', {x: 759, y: 88, fill: C.sub, 'font-size': 10}, svg);
+    cap.textContent = '③ 各パッチの V（中身）を割合のぶんだけ混ぜ、耳の元のベクトルに足す';
+    sub.textContent = '混ぜたベクトル ＝ ' + W[1].toFixed(2) + ' × V顔 ＋ ' + W[0].toFixed(2) + ' × V耳 ＋ ' + W[2].toFixed(2) + ' × V体 ＋ …（重み付き平均）';
+    var acc = P[0].v.slice(), lens = [];
+    FEAT.forEach(function (f, k) {
+      var yy = 125 + k * 50;
+      txt(f, {x: RX, y: yy + 5, 'text-anchor': 'start', 'font-size': 12}, svg);
+      el('rect', {x: FX, y: yy - 9, width: acc[k] * U, height: 18, fill: '#666'}, svg);
+      lens.push(txt(acc[k].toFixed(2), {x: FX + acc[k] * U + 5, y: yy + 5, 'text-anchor': 'start', 'font-size': 11, fill: C.sub}, svg));
+    });
+    var order = W.map(function (w, j) { return j; }).sort(function (a, c) { return W[c] - W[a]; });
+    for (var o = 0; o < order.length && alive(); o++) {
+      i = order[o];
+      var dot = el('circle', {cx: BX + W[i] * BU / 2, cy: rows[i], r: 4 + W[i] * 22, fill: P[i].c}, svg);
+      await ctx.sleep(30);
+      move(dot, FX + 40 - (BX + W[i] * BU / 2), 175 - rows[i], 800);
+      fade(dot, 0, 800);
+      await ctx.sleep(750);
+      FEAT.forEach(function (f, k) {
+        var add = W[i] * P[i].v[k];
+        if (add < 0.005) return;
+        var yy = 125 + k * 50, seg = el('rect', {x: FX + acc[k] * U, y: yy - 9, width: 0, height: 18, fill: P[i].c}, svg);
+        ctx.later(function () { grow(seg, 'width', add * U, 400); }, 20);
+        acc[k] += add;
+        lens[k].setAttribute('x', FX + acc[k] * U + 5);
+        lens[k].textContent = acc[k].toFixed(2);
+      });
+    }
+    if (!alive()) return;
+    var res = hidden(txt('犬らしさ 0.30 → ' + acc[0].toFixed(2) + '（犬の耳と分かる）', {x: 759, y: 275, fill: C.gold, 'font-size': 12, 'font-weight': 700}, svg));
+    fade(res, 1);
+    await ctx.step(2500); if (!alive()) return;
+    // まとめ：ほかでも使える
+    cap.textContent = '内積で「合う・似ている」を測る考え方はほかでも使える：検索・おすすめ・CLIP（写真と文）・DINOv3 デモ';
+    sub.textContent = '内積 ＝ 長さ × 長さ × cos（角度）。長さを 1 にそろえた内積 ＝ コサイン類似度（向きだけで比べる）';
+  }, 4);
+
+  // ---------------- 1. Attention の 3 ステップ（問1〜3）
+  setup('w10-attn', async function (svg, alive, ctx) {
     arrowDef(svg, 'w10m1', C.gray);
     var Y0 = 92, DY = 36, X0 = 70;
     var SC = [1.5, 0, 1.5, 0, 0], W = [0.37463, 0.08358, 0.37463, 0.08358, 0.08358];   // exp(1.5)/(2exp(1.5)+3)
-    txt('注意の計算 ―「たべた」は、文のだれを見るか（演習1 問1〜3 の数値）', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('Self-Attention の計算 ―「たべた」は、文のだれを見るか（演習1 問1〜3 の数値）', {x: 450, y: 26, 'font-size': 15, 'font-weight': 700}, svg);
     var heads = [txt('① 相性 ＝ 内積 q・k', {x: 250, y: 60, fill: C.gold, 'font-size': 12}, svg),
                  txt('② 重み ＝ softmax（合計 1）', {x: 455, y: 60, fill: C.blue, 'font-size': 12}, svg),
                  txt('③ 重み × 中身 V を足す', {x: 735, y: 60, fill: C.green, 'font-size': 12}, svg)];
@@ -985,9 +1639,8 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     txt('q：だれが？なにを？', {x: 75, y: Y0 + 4 * DY + 38, 'font-size': 11, fill: C.red}, q);
     hidden(q);
     cap.textContent = '「たべた」が、文の全員に問いかける（q ＝ 動物 1.5・食べ物 1.5 を探す）';
-    await sleep(500); if (!alive()) return;
     fade(q, 1);
-    await sleep(900); if (!alive()) return;
+    await ctx.step(1400); if (!alive()) return;
     // ① 内積
     fade(heads[0], 1);
     cap.textContent = '① 問いかけ q と、各単語の札 k の内積 ＝ 相性（合う所が大きい）';
@@ -996,16 +1649,16 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       var y = Y0 + i * DY;
       var ln = el('path', {d: 'M112 ' + (Y0 + 4 * DY) + ' C 150 ' + (Y0 + 4 * DY) + ', 90 ' + y + ', 108 ' + y, fill: 'none', stroke: C.red, 'stroke-width': 1.5, opacity: 0.7}, svg);
       var b = el('rect', {x: 200, y: y - 9, width: 0, height: 18, fill: C.gold, opacity: 0.85}, svg);
-      await sleep(30);
+      await ctx.sleep(30);
       grow(b, 'width', SC[i] * 60, 500);
       var t = hidden(txt(SC[i].toFixed(1), {x: 210 + SC[i] * 60, y: y + 5, 'text-anchor': 'start', fill: C.gold}, svg));
-      setTimeout(function (e) { fade(e, 1); }.bind(null, t), 400);
-      setTimeout(function (e) { fade(e, 0, 800); }.bind(null, ln), 900);
+      ctx.later(function (e) { fade(e, 1); }.bind(null, t), 400);
+      ctx.later(function (e) { fade(e, 0, 800); }.bind(null, ln), 900);
       bars.push(b);
-      await sleep(450);
+      await ctx.sleep(450);
     }
     if (!alive()) return;
-    await sleep(900); if (!alive()) return;
+    await ctx.step(900); if (!alive()) return;
     // ② softmax
     fade(heads[1], 1);
     cap.textContent = '② softmax：exp をとって合計で割る → 全部足すと 1 の「重み」。0.0 の単語も少しは見る';
@@ -1013,15 +1666,15 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     for (i = 0; i < 5 && alive(); i++) {
       y = Y0 + i * DY;
       b = el('rect', {x: 390, y: y - 9, width: 0, height: 18, fill: C.blue, opacity: 0.85}, svg);
-      await sleep(30);
+      await ctx.sleep(30);
       grow(b, 'width', W[i] * 200, 600);
       t = hidden(txt(W[i].toFixed(3), {x: 398 + W[i] * 200, y: y + 5, 'text-anchor': 'start', fill: C.blue}, svg));
-      setTimeout(function (e) { fade(e, 1); }.bind(null, t), 500);
-      await sleep(250);
+      ctx.later(function (e) { fade(e, 1); }.bind(null, t), 500);
+      await ctx.sleep(250);
     }
     var tot = hidden(txt('合計 1.000', {x: 455, y: Y0 + 5 * DY - 6, fill: C.sub, 'font-size': 12}, svg));
-    await sleep(500); fade(tot, 1);
-    await sleep(1300); if (!alive()) return;
+    await ctx.sleep(500); fade(tot, 1);
+    await ctx.step(1300); if (!alive()) return;
     // ③ 中身を流し込む
     fade(heads[2], 1);
     cap.textContent = '③ 各単語の中身 V を、重みのぶんだけ「たべた」に流し込む';
@@ -1038,10 +1691,10 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     for (i = 0; i < 5 && alive(); i++) {
       var k2 = WDIM[i];
       var dot = el('circle', {cx: X0 + 40, cy: Y0 + i * DY, r: 4 + W[i] * 20, fill: DIM[k2].c}, svg);
-      await sleep(30);
+      await ctx.sleep(30);
       move(dot, 650 - X0 - 40, 130 + k2 * 28 - (Y0 + i * DY), 900);
       fade(dot, 0, 900);
-      await sleep(850);
+      await ctx.sleep(850);
       acc[k2] += W[i];
       grow(rb[k2], 'width', acc[k2] * 300, 400);
       rt[k2].setAttribute('x', 696 + acc[k2] * 300);
@@ -1049,9 +1702,9 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     }
     if (!alive()) return;
     cap.textContent = '「たべた」に「だれが（動物）」「なにを（食べ物）」の情報が入った';
-    await sleep(1400); if (!alive()) return;
+    await ctx.step(1400); if (!alive()) return;
     txt('全部の単語でいっぺんに：Attention(Q, K, V) ＝ softmax(QKᵀ / √d) V（問5）', {x: 450, y: 325, fill: C.gold, 'font-size': 14, 'font-weight': 700}, svg);
-  });
+  }, 4);
 
   // ---------------- 2. √d で割る（問4）
   setup('w10-sqrt', async function (svg, alive) {
@@ -1103,7 +1756,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
   // ---------------- 3. 行列でいっぺんに（問5）
   setup('w10-mat', async function (svg, alive) {
     var X0 = 150, Y0 = 76, S = 46;
-    txt('QKᵀ / √d → 行ごとに softmax ＝ 5 × 5 の注意の表', {x: 270, y: 24, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('QKᵀ / √d → 行ごとに softmax ＝ 5 × 5 の Attention の表', {x: 270, y: 24, 'font-size': 15, 'font-weight': 700}, svg);
     txt('見られる側（K）', {x: X0 + S * 2.5, y: 48, 'font-size': 11, fill: C.sub}, svg);
     txt('見る側（Q）', {x: 30, y: Y0 + S * 2.5, 'font-size': 11, fill: C.sub, transform: 'rotate(-90 30 ' + (Y0 + S * 2.5) + ')'}, svg);
     WORDS.forEach(function (w, i) {
@@ -1180,7 +1833,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       el('line', {x1: X0 + i * GAP - 40, y1: YW + 90, x2: X0 + i * GAP + 40, y2: YW + 90, stroke: C.gray}, g);
       return g;
     });
-    txt('↓ 注意を通した出力（各語の 4 つの数）', {x: 450, y: YW + 112, 'font-size': 11, fill: C.sub}, svg);
+    txt('↓ Attention を通した出力（各語の 4 つの数）', {x: 450, y: YW + 112, 'font-size': 11, fill: C.sub}, svg);
     var cap = txt('「ねこ が さかな を たべた」', {x: 450, y: 245, 'font-size': 15}, svg);
     var cap2 = txt('', {x: 450, y: 272, 'font-size': 13, fill: C.gold}, svg);
     var pos = [];
@@ -1189,7 +1842,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
       cap.textContent = '逆順「たべた を さかな が ねこ」にすると…';
       items.forEach(function (g, i) { move(g, (4 - 2 * i) * GAP, 0, 1200); });
       await sleep(1800); if (!alive()) return;
-      cap2.textContent = '各語の出力は同じ。並び順が変わっただけ → 注意だけでは語順が分からない';
+      cap2.textContent = '各語の出力は同じ。並び順が変わっただけ → Attention だけでは語順が分からない';
       await sleep(2600); if (!alive()) return;
       cap.textContent = '順番を区別するため、入力に「何番目か」（位置の情報）を足しておく';
       pos.forEach(function (p) { p.remove(); });
@@ -1202,7 +1855,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
         txt(String(i + 1), {x: X0 + i * GAP + 46, y: YW - 16, 'font-size': 12, fill: '#000', 'font-weight': 700}, p);
         pos.push(p);
       }
-      cap2.textContent = 'ViT・DINOv2 も、パッチの位置（何行何列か）を足してから注意を計算する';
+      cap2.textContent = 'ViT・DINOv2 も、パッチの位置（何行何列か）を足してから Attention を計算する';
       await sleep(3500); if (!alive()) return;
       pos.forEach(function (p) { p.remove(); }); pos = [];
       cap.textContent = '「ねこ が さかな を たべた」'; cap2.textContent = '';
@@ -1289,7 +1942,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     await sleep(1500); if (!alive()) return;
     fade(a1, 1); fade(l1, 1);
     await sleep(1500); if (!alive()) return;
-    cap.textContent = '作り方：各語の Q・K・V の列を分けるだけ（8 列 → 4 列 × 2 ヘッド）。ヘッドごとに注意を計算し、出力を横につなぐ';
+    cap.textContent = '作り方：各語の Q・K・V の列を分けるだけ（8 列 → 4 列 × 2 ヘッド）。ヘッドごとに Attention を計算し、出力を横につなぐ';
     var row = el('g', {}, svg);
     for (var k = 0; k < 8; k++) {
       var r = el('rect', {x: 290 + k * 40, y: 315, width: 34, height: 22, rx: 3, fill: k < 4 ? C.gold : C.green, opacity: 0.85}, row);
@@ -1302,10 +1955,10 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     txt('DINOv2：384 列 → 64 列 × 6 ヘッド', {x: 450, y: 380, 'font-size': 13, fill: C.blue, 'font-weight': 700}, svg);
   });
 
-  // ---------------- 7. 写真 → 257 語 → 注意マップ（問10・11）
+  // ---------------- 7. 写真 → 257 語 → Attention マップ（問10・11）
   setup('w10-patch', async function (svg, alive) {
     var N = 16, S = 208, P = S / N, PX = 40, PY = 60;
-    txt('写真を「単語」に切り、CLS の注意を写真に戻す', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('写真を「単語」に切り、CLS の Attention を写真に戻す', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
     var defs = el('defs', {}, svg);
     dog(svg, PX, PY, S);
     var grid = hidden(el('g', {}, svg));
@@ -1346,8 +1999,8 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     txt('…', {x: TX + 16 * TG + TS / 2, y: TY + 16, 'font-size': 16, fill: C.sub}, row);
     txt('1 番 … 256 番のパッチ（全部で 257 語）', {x: TX + 8 * TG, y: TY - 14, 'font-size': 11, fill: C.sub}, row);
     await sleep(1300); if (!alive()) return;
-    // ③ 注意
-    cap.textContent = '③ 12 層の注意で、CLS がパッチを見て情報を集める（第12層の A[:, 0, 1:]）';
+    // ③ Attention
+    cap.textContent = '③ 12 層の Attention で、CLS がパッチのベクトルを重みの割合で混ぜ込む（第12層の A[:, 0, 1:]）';
     var arcs = el('g', {}, row);
     var att = dogAttention(N);
     for (j = 0; j < 16 && alive(); j++) {
@@ -1358,7 +2011,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     }
     await sleep(1400); if (!alive()) return;
     // ④ 写真に戻す
-    cap.textContent = '④ CLS → 256 枚の重みを 16 × 16 に並べ直して写真に重ねる ＝ 注意マップ';
+    cap.textContent = '④ CLS → 256 枚の重みを 16 × 16 に並べ直して写真に重ねる ＝ Attention マップ';
     fade(row, 0, 600);
     await sleep(600); if (!alive()) return;
     var MXX = 520, MYY = 70, M = 208, MP = M / N;
@@ -1382,12 +2035,12 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
   // ---------------- 8. ぼかして確かめる（(13)）
   setup('w10-blur', async function (svg, alive) {
     var S = 116, Y = 70, XS = [20, 150, 280, 410], N = 4, CS = S / N;
-    var NAMES = ['そのまま', '全体', '注意の上位 1/4', 'ランダムな 1/4'];
+    var NAMES = ['そのまま', '全体', 'Attention の上位 1/4', 'ランダムな 1/4'];
     // 例（犬 3 種・テスト（評価）用 60 枚・5 シード）の (13) の表
     var ACC = [79.7, 51.3, 78.0, 80.0], DIFF = ['', '−28.3', '−1.7', '+0.3'], RATIO = ['', '4.4', '0.4', '0.1'];
     var att = dogAttention(N), order = att.map(function (v, i) { return i; }).sort(function (a, b) { return att[b] - att[a]; });
     var HIDE = [[], null, order.slice(0, 4), [0, 7, 9, 14]];
-    txt('注意を向けた所は、本当に分類に使われているか ― 同じ面積を見えなくして測る', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
+    txt('Attention を向けた所は、本当に分類に使われているか ― 同じ面積を見えなくして測る', {x: 450, y: 28, 'font-size': 15, 'font-weight': 700}, svg);
     txt('点線の枠 ＝ ぼかした所', {x: 280, y: 58, 'font-size': 11, fill: C.sub}, svg);
     var defs = el('defs', {}, svg);
     var f = el('filter', {id: 'w10blur', x: '-10%', y: '-10%', width: '120%', height: '120%'}, defs);
@@ -1411,7 +2064,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     var cap2 = txt('', {x: 450, y: 326, 'font-size': 13, fill: C.gold}, svg);
     cap.textContent = '学習はぼかさない写真で。テスト（評価）用だけを 4 通りにして、5 シードで測る。上位とランダムは同じ面積';
     await sleep(2400); if (!alive()) return;
-    cap.textContent = '予想：「注意の上位 1/4」をぼかすと、「ランダムな 1/4」より大きく下がる？';
+    cap.textContent = '予想：「Attention の上位 1/4」をぼかすと、「ランダムな 1/4」より大きく下がる？';
     await sleep(2200); if (!alive()) return;
     var BX = 590, BY = 230, BH = 150, W = 72;
     txt('正解率（%・例：犬 3 種）', {x: BX + 140, y: 56, 'font-size': 12, fill: C.sub}, svg);
@@ -1436,9 +2089,9 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     await sleep(1400); if (!alive()) return;
     cap2.textContent = '1/4 を消しても残りで足りた可能性がある → 「使っていない」とも言えない。自分の写真の (13) で確かめる';
   });
-  // ---------------- 9. オプション課題：パンチ → 波形 → 10 語 → CLS の注意
+  // ---------------- 9. オプション課題：パンチ → 波形 → 10 語 → CLS の Attention
   setup('w10-punch', async function (svg, alive) {
-    // 例のデータ（A さん 45 発の平均・2 コマおき）の x 方向と，CLS の注意（%）
+    // 例のデータ（A さん 45 発の平均・2 コマおき）の x 方向と，CLS の Attention（%）
     var XX = [-0.6, 0.2, 0.1, 0.2, 0.2, 0.2, 0.1, -0.4, -0.4, -0.5, -0.7, -0.7, -1.2, -2.1, -3.1, -3.2, -2.9, -1.8, 0.8, 3.6,
       4.8, 4.4, 6.0, 10.9, 18.7, 22.8, 18.1, 8.2, -3.4, -13.8, -21.8, -22.5, -15.8, -9.0, -4.4, -1.9, -1.4, -1.5, -2.2, -2.1,
       -2.1, -1.8, -1.6, -1.8, -1.2, -0.3, -0.4, -0.2, -0.1, -0.2];
@@ -1493,8 +2146,8 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     var cls = el('rect', {x: WX - 52, y: TY, width: 40, height: 26, rx: 5, fill: C.purple}, svg);
     txt('CLS', {x: WX - 32, y: TY + 17, 'font-size': 11, fill: '#000', 'font-weight': 700}, svg);
     await sleep(1200); if (!alive()) return;
-    // ③ CLS の注意
-    cap.textContent = '③ 注意で CLS が各 0.1 秒をどれだけ見たか（例：A さん）→ 打つ瞬間の前後に集まる';
+    // ③ CLS の Attention
+    cap.textContent = '③ Attention で CLS が各 0.1 秒をどれだけ見たか（例：A さん）→ 打つ瞬間の前後に集まる';
     var mx = Math.max.apply(null, ATT);
     for (i = 0; i < 10 && alive(); i++) {
       var xb = WX + i * TW + TW / 2, xa = WX - 32;
@@ -1506,7 +2159,7 @@ document.querySelectorAll(':not(pre) > code').forEach(function(code) {
     }
     if (!alive()) return;
     await sleep(1200); if (!alive()) return;
-    txt('注意が集まった区間で見分けたか → 区間を消して正解率が下がるか、別の区間を消したときと比べる', {x: 450, y: 322, 'font-size': 13, fill: C.green}, svg);
+    txt('Attention が集まった区間で見分けたか → 区間を消して正解率が下がるか、別の区間を消したときと比べる', {x: 450, y: 322, 'font-size': 13, fill: C.green}, svg);
   });
 })();
 </script>
