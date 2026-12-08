@@ -695,7 +695,7 @@ a.sub-item:hover {
       <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
         <li>第9回で使った DINOv2・ViT-B は、どちらも中身が Vision Transformer</li>
         <li><strong>CLS（シーエルエス）</strong>：<strong>クラストークン</strong>（class token・分類用の語）とも呼ぶ。BERT の論文では [CLS]（classification ＝ 分類の略）、ViT の論文では class token と書く。クラス（class）＝分類の「組」の意味だが、<strong>学級委員</strong>にたとえると分かりやすい。写真のどこの担当でもない（自分の席＝パッチを持たない）が、12 層の Self-Attention で全員（パッチ）の話を聞いて回り、最後にクラス全体の意見を 1 つのベクトルにまとめて、先生（分類の層）に伝える。分類の層は CLS の報告だけを見て答えを決める</li>
-        <li><strong>鍵は ⑥ の Self-Attention</strong>：語（パッチ）どうしがやりとりするのは<strong>ベクトル</strong>（そのパッチの色・形・何が写っているかを表す数の並び）。各パッチは、まず全部のパッチとの<strong>関係の深さ</strong>を調べ（Q と K の似ている度合い ＝ 重み）、次にその重みで全部のパッチのベクトル（V）を<strong>混ぜ合わせ</strong>（重み付き平均）、自分のベクトルに足して更新する。例：重みが A 0.6・B 0.3・C 0.1 なら、混ぜたベクトル ＝ 0.6 × A ＋ 0.3 × B ＋ 0.1 × C。関係の深いパッチのベクトルほど多く混ざる。つまり「関係の深さを調べる」→「その割合でベクトルを混ぜる」の 2 段。例：耳のパッチが顔や体のパッチのベクトルを受け取り、「犬の耳」と分かるベクトルになる。やりとりする所は Self-Attention だけで、MLP は 1 語ずつ別々に計算し、分類の層は CLS だけを使う</li>
+        <li><strong>鍵は ⑥ の Self-Attention</strong>：語（パッチ）どうしがやりとりするのは<strong>ベクトル</strong>（そのパッチの色・形・何が写っているかを表す数の並び）。各パッチは、まず全部のパッチとの<strong>関係の深さ</strong>を調べ（q と k の内積＝合う度合いを、softmax で割合にしたもの ＝ 重み）、次にその重みで全部のパッチのベクトル（V）を<strong>混ぜ合わせ</strong>（重み付き平均）、自分のベクトルに足して更新する。例：重みが A 0.6・B 0.3・C 0.1 なら、混ぜたベクトル ＝ 0.6 × A ＋ 0.3 × B ＋ 0.1 × C。関係の深いパッチのベクトルほど多く混ざる。つまり「関係の深さを調べる」→「その割合でベクトルを混ぜる」の 2 段。例：耳のパッチが顔や体のパッチのベクトルを受け取り、「犬の耳」と分かるベクトルになる。やりとりする所は Self-Attention だけで、MLP は 1 語ずつ別々に計算し、分類の層は CLS だけを使う</li>
       </ul>
       <h4 style="margin-top:1rem">関係の深さはどう計算する？ ― 内積で測り、その割合で混ぜる</h4>
       <button class="replay" data-replay="w10-mix">▶ 再生</button><button class="replay" data-reset="w10-mix" style="margin-left:0.4rem">■ リセット</button>
@@ -768,7 +768,7 @@ a.sub-item:hover {
       <pre style="font-size:0.85rem;margin:0.5rem 0"><code>s = Q @ K.T                     # ① 内積：全部のパッチの組の関係の深さ
 w = softmax(s / np.sqrt(d))     # ② 合計 1 の割合（重み）
 x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトルに足す</code></pre>
-      <p style="font-size:0.8rem;color:#999;margin:0 0 0.4rem">簡単にした形。本物は、計算の前にベクトルの大きさをそろえ（LayerNorm）、足す前に出力用の重み W<sub>O</sub> を掛ける。演習1 の問3 は ② の割合で混ぜる所（w @ V）まで</p>
+      <p style="font-size:0.8rem;color:#999;margin:0 0 0.4rem">簡単にした形。本物は、計算の前に 1 語ごとに数の平均とぶれをそろえ（LayerNorm）、足す前に出力用の重み W<sub>O</sub> を掛ける。演習1 の問3 は ② の割合で混ぜる所（w @ V）まで</p>
       <ul class="point-list" style="font-size:0.85rem">
         <li><strong>図の矢印の意味</strong>：矢印 1 本 ＝ 1 つのベクトル（数の並び）。数が 2 個なら（横, 縦）の位置として平面に矢印で描ける。例：k 耳 (0.7, 0.7) は、右に 0.7・上に 0.7 の所を指す矢印。本物の DINOv2 の q・k は数が 64 個（384 個を 6 ヘッドに分けた 1 ヘッド分）で、64 方向の矢印は図に描けないので、2 個に減らして描いた。内積の計算（同じ位置の数どうしをかけて足す）は、64 個でも 64 組をかけて足すだけで同じ</li>
         <li>内積 ＝ 同じ位置の数どうしをかけて足す ＝ 長さ × 長さ × cos（2 つの矢印の角度）。向きがそろうほど大きいので「似ている度合い」の目安になるが、矢印が長いほど大きくもなる</li>
@@ -918,7 +918,7 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
       <ul class="point-list" style="font-size:0.85rem">
         <li><strong>内積は d 個の掛け算の足し算</strong>：q・k の数を 1 個ずつ掛けて d 個足す。1 個ずつのぶれ（SD）が 1 なら、d 個足したぶれは <strong>√d</strong> になる（d 倍ではない。足すとぶれどうしが一部打ち消し合う）</li>
         <li>たとえ：サイコロを 100 回振った合計のぶれは、1 回のぶれの 10 倍（√100）で、100 倍ではない</li>
-        <li>だから <strong>√d で割ると、どの d でもぶれが 1 にそろう</strong> → softmax がほどよく散らばる。DINOv2 は d ＝ 64 なので 8 で割る</li>
+        <li>だから q・k の各数が平均 0・ぶれ 1 なら、<strong>√d で割ると、どの d でもぶれが 1 にそろう</strong> → softmax がほどよく散らばる。DINOv2 は d ＝ 64 なので 8 で割る</li>
         <li>① 割らない：d が大きいほどぶれが大きく、1 位に集中する。ほかの語の重みがほぼ 0 になり、少し変えても重みが動かない（学習が進まない）</li>
         <li>③ d で割る：割りすぎてぶれが 1/√d に縮み、d が大きいほど全部同じ重み（6 語なら 17% ずつ）になる ＝ だれも特に見ない</li>
         <li>いつも同じ数（例：8）で割る：d ＝ 64 ならちょうどよいが、d が変わるとずれる。√d なら d に合わせて自動でそろう</li>
@@ -949,7 +949,7 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
       <svg id="w10-order" class="anim" viewBox="0 0 900 290" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="語順を逆にしても各語の出力は同じで並び順が変わるだけ。そこで位置の情報を足す"></svg>
       <ul class="point-list" style="font-size:0.85rem">
         <li><strong>何のため？</strong> 「ねこ が さかな を たべた」と「さかな が ねこ を たべた」は、食べた側が逆で意味がちがう。Attention の計算がこの 2 つを区別できるかを、並べ替えて試す</li>
-        <li>結果：各語の出力は<strong>同じベクトルのまま</strong>で、並び順が変わるだけ。Attention は内積（中身どうしの合う度合い）しか見ないので、「何番目にあるか」を知らない</li>
+        <li>結果：各語の出力は<strong>同じベクトルのまま</strong>で、並び順が変わるだけ。マスクなしの Attention は内積（中身どうしの合う度合い）しか見ないので、「何番目にあるか」を知らない</li>
         <li>だから Transformer は、Attention の前に<strong>位置の情報（何番目か）</strong>を各語に足す。ViT の仕組みの ⑤ で足していたのはこのため</li>
         <li>写真でも同じ：位置の情報がないと、パッチをばらばらに並べ替えた写真と区別できない（演習2 問10 の後の図）</li>
       </ul>
@@ -1099,7 +1099,7 @@ x = x + w @ V                   # ③ 割合で V を混ぜ、元のベクトル
       <div class="card-header" style="margin-top:1rem"><h3>例のデータでの結果（コンピュータで作った 3 人・教員が実行）</h3></div>
       <p style="font-size:0.85rem;color:#FFB800">例のデータは実際のパンチではない。人ごとの差・持ち方の変化・雑音を決めて入れてある。数字は手順の確認用で、実際の記録の正解率の目安にはならない。</p>
       <figure style="margin:0.6rem 0"><img src="img/w10_opt_wave.png" alt="例のデータの3人の波形" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(1) の図：細い線＝1 発、太い線＝平均。B は打つ瞬間に y が大きく出る（手首をひねる）。C は x の山が 2 つに分かれる（止める勢いのほうが大きい発で「打つ瞬間」がずれる。実際の記録でも起きる）</figcaption></figure>
-      <figure style="margin:0.6rem 0"><img src="img/w10_opt_attn.png" alt="例のデータでのCLSの Attention" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(5) の図：棒＝CLS が各 0.1 秒を見た割合（どこも同じなら 10%）、線＝加速度の大きさ。3 人とも、打つ瞬間をはさむ 0.2 秒に 36〜47% が集まる</figcaption></figure>
+      <figure style="margin:0.6rem 0"><img src="img/w10_opt_attn.png" alt="例のデータでのCLSの Attention" style="max-width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(5) の図：棒＝CLS が各 0.1 秒を見た割合（CLS は自分自身も見るので、どこも同じなら 1/11 ≒ 9.1%。ノートブックの表示「10.0%」は 9.1% と読み替える）、線＝加速度の大きさ。3 人とも、打つ瞬間をはさむ 0.2 秒に 36〜47% が集まる</figcaption></figure>
       <table style="font-size:0.85rem">
         <tr><th>表</th><th>例のデータの結果</th></tr>
         <tr><td>(4) 判定</td><td>kNN 62.2%・Transformer 81.5% → 差 19.3・SD 10.9・差÷SD 1.8「どちらとも言えない」（計測ごとには 65.8〜91.1% と大きく動く）</td></tr>
