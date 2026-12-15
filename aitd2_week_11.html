@@ -1040,6 +1040,7 @@ a.sub-item:hover {
       <ul class="point-list" style="font-size:0.85rem">
         <li>犬種はどの本体ももともと得意で、LoRA で直しても上がらない（3 つとも凍結を選ぶ。テスト（評価）用 ViT-B 95.3・SigLIP2 84.3）</li>
         <li>ケーブルでは 3 つとも LoRA で上がり、凍結が一番低い SigLIP2 の上げ幅が DINOv2 より 10 ポイント大きい</li>
+        <li><strong>注意</strong>：この表は、凍結も LoRA も 10 エポックで比べた値。演習1 の<a href="#sec-cable" style="color:#4FC3F7">ケーブルの例</a>では、DINOv2 の凍結を 100 エポック（第9回の形）で学習させると、LoRA との差がほぼ消えた。上げ幅には、凍結の学習が足りない分も入っていると考えられる（ViT-B・SigLIP2 の LoRA とは、同じ条件で比べていない）</li>
         <li>組にしないで 1 シードずつ選び直すと、上げ幅の差の SD は 9〜16 になり、どれも「差があるとは言えない」になる</li>
         <li><strong>自分の写真では、どうなるか？</strong> 凍結が低い本体ほど、LoRA の上げ幅は大きいか</li>
       </ul>
