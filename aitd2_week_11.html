@@ -552,7 +552,7 @@ a.sub-item:hover {
         <tr><td>5–20</td><td><a href="#sec-relay" style="color:#4FC3F7"><strong>冒頭① Self-Attention の説明</strong></a>（絵だけのスライドを 1 人 1 枚ずつ説明 → パスワードを伝え、各グループで説明つきスライドを開いて答え合わせ）</td></tr>
         <tr><td>20–40</td><td><a href="#sec-show" style="color:#4FC3F7"><strong>冒頭② Attention マップの見せ合い</strong></a>（1 人ずつ説明 → 共通点・相違点をまとめる）</td></tr>
         <tr><td>40–45</td><td><a href="#sec-lora" style="color:#4FC3F7">LoRA とは</a>（教員がこのページで説明）</td></tr>
-        <tr><td>45–55</td><td><a href="#sec-lora-relay" style="color:#4FC3F7"><strong>LoRA を絵で説明し合う</strong></a>（冒頭①と同じ進め方）</td></tr>
+        <tr><td>45–55</td><td><a href="#sec-lora-relay" style="color:#4FC3F7"><strong>LoRA を絵で説明し合う</strong></a>（冒頭①と同じ進め方。個人でやってもよい）</td></tr>
         <tr><td>55–95</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 問1〜3 → 3 つの方法を検証用で比べる → テスト（評価）用で 1 回</td></tr>
         <tr><td>95–120</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 問4 → rank 4 と 16 → Attention マップの変化 → 考察</td></tr>
         <tr><td>120–140</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a></td></tr>
@@ -751,7 +751,7 @@ a.sub-item:hover {
         <li><strong>第9回・第10回と同じモデル</strong>：第9回の凍結、第10回の Attention の中身と、同じ本体のまま比べられる</li>
         <li><strong>凍結でも強い</strong>：本体を固定して head を 1 枚足すだけで高い正解率が出る。LoRA で「さらに上がるか」を確かめる物差しになる</li>
         <li><strong>ViT なので LoRA を付けやすい</strong>：第10回の q・v の重みに、そのまま細い表を足せる</li>
-        <li><strong>工業製品の検査のような細かい違い</strong>（例：ケーブルのピン）では、凍結のままだと分けきれないことがある → LoRA で見方まで直す。大きな版ほどフル学習が重くなるので、LoRA が効く</li>
+        <li><strong>工業製品の検査のような細かい違い</strong>（例：配線のつなぎ方）では、凍結のままだと分けきれないことがある → LoRA で見方まで直す（先に、凍結を十分に学習させても足りないかを確かめる。<a href="#sec-cable" style="color:#4FC3F7">ケーブルの例</a>）。大きな版ほどフル学習が重くなるので、LoRA が効く</li>
       </ul>
       <h4 style="margin-top:0.8rem">② 1 つの層の中：W はそのまま、横に細い表 A・B を足す</h4>
 
@@ -838,6 +838,9 @@ a.sub-item:hover {
         <tr><td>質問</td><td>「なぜそうするのか」が話に出なかったら、次の MEMBER_NO の人が「なぜ ○○ するのか」と聞く（例：なぜ B は 0 から始めるのか）</td></tr>
         <tr><td>答え合わせ（2分）</td><td>全員の説明の後、教員がパスワードを伝える → 各グループで<a href="slides/aitd2_week11_lora_answer.html" target="_blank" style="color:#4FC3F7">説明つきのスライド</a>を開いて答え合わせ</td></tr>
       </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.4rem">
+        <li><strong>個人でやってもよい</strong>：絵だけのスライドを 1 枚ずつ、5 枚とも自分の言葉で説明してみる（「なぜそうするのか」も自分に聞く）→ 説明つきのスライドで答え合わせ</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -884,7 +887,27 @@ a.sub-item:hover {
       <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
         <li>読み方：検証用で 3 つが 89.3・88.0・89.3 と並び、差は SD（4〜5）より小さい → 同点なので、学習する数が一番少ない凍結を選ぶ。テスト（評価）用で測るのは凍結だけ</li>
       </ul>
-      <figure style="margin:0.8rem 0"><img src="img/w11_val.png" alt="(4) の実行例（犬3種）" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例（教員の確認用データ 犬3種）。凍結 89.3・LoRA 88.0・最後の2層 89.3（SD 4〜5）。犬種は DINOv2 がもともと得意なので、直しても上がらない。ケーブル（小さな違い）では 凍結 84.5 → LoRA 90.0（テスト（評価）用）と上がった</figcaption></figure>
+      <figure style="margin:0.8rem 0"><img src="img/w11_val.png" alt="(4) の実行例（犬3種）" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">(4) の実行例（教員の確認用データ 犬3種）。凍結 89.3・LoRA 88.0・最後の2層 89.3（SD 4〜5）。犬種は DINOv2 がもともと得意なので、直しても上がらない。下のケーブルの例と比べる</figcaption></figure>
+      <h4 id="sec-cable" style="margin-top:1.2rem">もう 1 つの実行例：ケーブル ― LoRA で上がった。でも、それは LoRA のおかげ？</h4>
+      <figure style="margin:0.6rem 0"><img src="img/w11_cable.jpg" alt="ケーブルの 2 クラスの写真" style="max-width:640px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">教員の確認用データ（2 クラス・各 100 枚）。左がクラス 0、右がクラス 1。黒い線のつなぎ方が違う</figcaption></figure>
+      <p style="font-size:0.85rem">学習用 40 枚・テスト（評価）用 60 枚（クラスごと）に分け、分け方を変えて 10 回ずつ測った。値は正解率（%）の平均 ± SD。</p>
+      <table class="numtab" style="font-size:0.85rem;margin-top:0.5rem">
+        <tr><th>方法</th><th>本体</th><th>ランダムに分ける</th><th>撮影順のかたまりで分ける</th></tr>
+        <tr><td>凍結（演習1 の形・10 エポック）</td><td>DINOv2</td><td>82.8 ± 2.2</td><td>59.8 ± 13.0</td></tr>
+        <tr><td><strong>LoRA（rank 4・10 エポック）</strong></td><td>DINOv2</td><td><strong>94.2 ± 3.8</strong></td><td><strong>66.3 ± 16.5</strong></td></tr>
+        <tr><td>最後の2層（10 エポック）</td><td>DINOv2</td><td>79.9 ± 10.4</td><td>59.4 ± 17.4</td></tr>
+        <tr><td><strong>凍結（第9回の形・100 エポック）</strong></td><td>DINOv2</td><td><strong>93.1 ± 3.3</strong></td><td><strong>66.5 ± 16.0</strong></td></tr>
+        <tr><td>凍結（第9回の形・100 エポック）</td><td>ResNet18</td><td>97.0 ± 2.7</td><td>73.6 ± 12.6</td></tr>
+        <tr><td>凍結（第9回の形・100 エポック）</td><td>ViT-B</td><td>97.2 ± 2.0</td><td>79.6 ± 14.5</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li><strong>演習1 の形で比べると、LoRA が上</strong>：凍結より ＋11.3 ポイント（10 回とも LoRA が上）。犬とは違う結果</li>
+        <li><strong>凍結を十分に学習させると、差はほぼ消える</strong>：＋1.1 ポイント（SD 0.9・6 勝 4 敗）で、差があるとは言えない。上がった分の多くは、凍結の学習が足りなかったためと考えられる</li>
+        <li><strong>本体を替えるだけでも上がる</strong>：ResNet18・ViT-B は、凍結のままで LoRA を約 3 ポイント上回った</li>
+        <li><strong>似た写真が両方に入ると、正解率は高く出る</strong>：続けて撮った写真をかたまりで分けると、LoRA は 94.2 → 66.3 に下がった。撮り方が変わると、どの方法も当たりにくい</li>
+        <li>限界：第9回の形は、学習の長さのほかに特徴のそろえ方も違う。LoRA を長く学習した場合は試していない。10 回とも同じ 200 枚から分けたので、本当のばらつきは SD より大きいと考える</li>
+      </ul>
+      <div style="background:#0a1a2e;border:1px solid #2a6a9a;border-radius:8px;padding:0.8rem 1rem;margin-top:0.8rem;font-size:0.88rem;color:#81D4FA"><strong>犬とケーブルから学ぶこと</strong>：LoRA は「使えば必ず上がる」方法ではない。新しい方法が勝ったときは、<strong>比べる相手も十分に学習させたか</strong>・<strong>似た写真が学習用とテスト（評価）用の両方に入っていないか</strong>を確かめてから選ぶ</div>
     </div>
   </div>
 </section>
