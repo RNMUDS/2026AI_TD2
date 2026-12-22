@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第12回：ハイパーパラメータ ― MLflow に記録して、自分で選ぶ | AI_TD2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ RESET & BASE ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: clamp(13px, 1.6vw, 28px); }
+html, body { overflow-x: clip; max-width: 100%; }  /* hidden だと上のナビの sticky が効かない */
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: #111111;
+  color: #e0e0e0;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+/* Media and embeds should never overflow their container */
+img, video, iframe, svg, canvas { max-width: 100%; height: auto; }
+
+/* ============ LAYOUT ============ */
+.container { max-width: 1600px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+section { padding: clamp(2rem, 5vw, 4rem) 0; }
+section + section { border-top: 1px solid #222; }
+
+/* ============ HEADER ============ */
+.hero {
+  background: linear-gradient(135deg, #111111, #0a1a2e, #0a0f1a);
+  color: white;
+  padding: clamp(3rem, 8vw, 6rem) 0;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 80% 20%, rgba(108,99,255,0.3), transparent 50%),
+              radial-gradient(circle at 20% 80%, rgba(155,89,182,0.2), transparent 50%);
+}
+.hero .container { position: relative; z-index: 1; }
+.hero-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 100px;
+  padding: 0.35rem 1.2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+.hero p { font-size: clamp(0.95rem, 1.8vw, 1.15rem); opacity: 0.85; max-width: 600px; }
+
+/* ============ SUBMISSION BOX ============ */
+.submission-box {
+  background: linear-gradient(135deg, #1A1A1A, #0a1a2e);
+  border: 2px solid #4FC3F7;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin: 2rem 0;
+}
+.submission-box h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #4FC3F7;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.submission-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+}
+.sub-item {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.55rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.sub-item .sub-count {
+  margin-bottom: 0.1rem;
+}
+.sub-item .tag {
+  margin-bottom: 0.15rem;
+}
+.sub-count {
+  background: #4FC3F7;
+  color: white;
+  border-radius: 0.2rem;
+  min-width: 1.5rem; height: 1.5rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700;
+}
+
+/* ============ TAGS ============ */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 100px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.tag-note      { background: #0a1a2e; color: #4FC3F7; }
+.tag-standard  { background: #0a1a2e; color: #4FC3F7; }
+.tag-advanced  { background: #2e1a0a; color: #FFB800; }
+.tag-group     { background: #0a1a2e; color: #4FC3F7; }
+
+/* ============ EXAM ALERT TAG ============ */
+.exam-alert {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  background: rgba(255, 82, 82, 0.15);
+  border: 1px solid #FFB800;
+  color: #FFB800;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  animation: exam-pulse 2s ease-in-out 3;
+}
+@keyframes exam-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ============ SECTION HEADERS ============ */
+.section-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.section-num {
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 0.4rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: white;
+  flex-shrink: 0;
+}
+.section-header h2 {
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* ============ CARDS ============ */
+.card {
+  background: #141414;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  border: 1px solid #2a2a2a;
+}
+.card-header {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #222;
+}
+.card-header h3 { font-size: 1.1rem; font-weight: 700; }
+.card.standard  { border-left: 4px solid #4FC3F7; }
+.card.advanced  { border-left: 4px solid #FFB800; }
+.card.group     { border-left: 4px solid #81D4FA; }
+
+/* ============ NOTION CALLOUT ============ */
+.notion-submit {
+  background: #0a1a2e;
+  border: 1px solid #4FC3F7;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.88rem;
+  display: flex; align-items: flex-start; gap: 0.5rem;
+}
+.notion-submit::before { content: '\1F4DD'; font-size: 1rem; flex-shrink: 0; }
+.notion-submit strong { color: #FFB800; }
+
+/* ============ TABLES ============ */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+th {
+  background: rgba(108, 99, 255, 0.15);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+  color: #4FC3F7;
+  letter-spacing: 0.02em;
+}
+td {
+  padding: 0.55rem 0.8rem;
+  border-top: 1px solid #222;
+}
+tr:nth-child(even) td { background: #111; }
+
+/* ============ CODE ============ */
+pre {
+  background: #0A0A0A;
+  color: #E0E0E0;
+  border-radius: 12px;
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-ligatures: none;
+  font-size: clamp(0.75rem, 1.3vw, 0.88rem);
+  line-height: 1.7;
+  margin: 1rem 0;
+  position: relative;
+}
+pre .kw { color: #4FC3F7; }
+pre .fn { color: #81D4FA; }
+pre .str { color: #FFB800; }
+pre .cmt { color: #616161; font-style: italic; }
+pre .num { color: #FFB800; }
+pre .op { color: #81D4FA; }
+.code-label {
+  position: absolute; top: 0; right: 0;
+  background: rgba(255,255,255,0.08);
+  color: #999999;
+  padding: 0.2rem 0.8rem;
+  border-radius: 0 12px 0 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+/* inline code */
+:not(pre) > code {
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(108,99,255,0.15);
+  padding: 0.15em 0.45em;
+  border-radius: 5px;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+:not(pre) > code:hover { background: rgba(108,99,255,0.3); }
+:not(pre) > code.copied { background: rgba(108,99,255,0.5); }
+
+/* ============ EXPLANATION BLOCKS ============ */
+.concept-box {
+  background: rgba(108, 99, 255, 0.15);
+  border-radius: 12px;
+  padding: 1.2rem 1.5rem;
+  margin: 1rem 0;
+  border: 1px solid #2a2a3a;
+}
+.concept-box h4 {
+  font-size: 0.95rem; font-weight: 700; color: #4FC3F7; margin-bottom: 0.5rem;
+}
+.analogy {
+  background: #1a1a0a;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 0.75rem 0;
+  border-left: 3px solid #FFB800;
+  font-size: 0.95rem;
+}
+.analogy::before {
+  content: '\1F4A1 具体例';
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #FFB800;
+  margin-bottom: 0.3rem;
+}
+.point-list {
+  list-style: none;
+  padding: 0;
+}
+.point-list li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+}
+.point-list li::before {
+  content: '\25B8';
+  position: absolute; left: 0;
+  color: #4FC3F7;
+  font-weight: 700;
+}
+
+/* ============ ANSWERS (COLLAPSIBLE) ============ */
+details {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+details summary {
+  padding: 0.8rem 1.2rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 0.5rem;
+  background: #1a1a1a;
+  user-select: none;
+}
+details summary::marker { content: ''; }
+details summary::before {
+  content: '\25B6';
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+  color: #666;
+}
+details[open] summary::before { transform: rotate(90deg); }
+details .answer-content { padding: 1rem 1.2rem; border-top: 1px solid #2a2a2a; }
+
+/* ============ WARNING / DANGER CALLOUT ============ */
+.callout-danger {
+  background: rgba(255, 82, 82, 0.08);
+  border: 1px solid rgba(255, 82, 82, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-danger h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-warning {
+  background: rgba(255, 184, 0, 0.08);
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  border-left: 4px solid #FFB800;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-warning h4 {
+  color: #FFB800; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-info {
+  background: rgba(108, 99, 255, 0.08);
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  border-left: 4px solid #4FC3F7;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-info h4 {
+  color: #4FC3F7; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+.callout-tip {
+  background: rgba(155, 89, 182, 0.08);
+  border: 1px solid rgba(155, 89, 182, 0.3);
+  border-left: 4px solid #81D4FA;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.callout-tip h4 {
+  color: #81D4FA; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;
+}
+
+/* ============ FOOTER ============ */
+footer {
+  background: #0A0A0A;
+  color: #999999;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 640px) {
+  .submission-items { grid-template-columns: 1fr; }
+  .section-num { width: 2rem; height: 2rem; font-size: 0.85rem; }
+}
+
+/* ============ GW3 カードの色分け（試行ごと） ============ */
+.gw3-group { border-left: 4px solid var(--gw3c); padding: 0.6rem 0 0.2rem 0.9rem; margin: 1.2rem 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--gw3c) 10%, transparent), transparent 40%); }
+.gw3-group > h3 { color: var(--gw3c); font-size: 1rem; margin: 0 0 0.6rem; }
+.gw3-group details { border-left: 3px solid var(--gw3c); }
+.gw3-group details summary { color: var(--gw3c); }
+.gw3-t1 { --gw3c: #4FC3F7; }
+.gw3-t2 { --gw3c: #FFB800; }
+.gw3-t3 { --gw3c: #B388FF; }
+
+/* ============ COPY BUTTON ============ */
+pre { position: relative; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid #444;
+  color: #999;
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: all 0.2s;
+  z-index: 2;
+  user-select: none;          /* 手で範囲選択してもボタンの文字が入らないように */
+  -webkit-user-select: none;
+}
+.copy-btn:hover { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+.copy-btn.copied { background: #4FC3F7; color: white; border-color: #4FC3F7; }
+
+/* ============ SUB-ITEM LINKS ============ */
+a.sub-item { transition: transform 0.15s, box-shadow 0.15s; }
+a.sub-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(79,195,247,0.3);
+  border-color: #4FC3F7;
+}
+
+/* ============ SECTION NAV (sticky) ============ */
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(17,17,17,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #222;
+  padding: 0.5rem 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.section-nav a {
+  color: #999;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.section-nav a:hover { color: #4FC3F7; background: rgba(79,195,247,0.1); }
+.section-nav a.nav-assignment { color: #81D4FA; }
+.section-nav a.nav-exam { color: #FFB800; }
+
+/* ============ SCROLL TARGET OFFSET ============ */
+[id] { scroll-margin-top: 3rem; }
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  details summary::before { transition: none; }
+}
+</style>
+
+<style>
+.replay{margin:0.3rem 0 0.2rem;padding:0.25rem 0.8rem;border-radius:4px;border:1px solid #4FC3F7;background:transparent;color:#4FC3F7;cursor:pointer;font-size:0.8rem}
+.anim{width:100%;height:auto;display:block;background:#161616;border-radius:10px;margin-top:0.4rem}
+.anim *{transform-box:view-box}
+.qnum{display:inline-block;background:#FFB800;color:#111;font-weight:700;border-radius:6px;padding:0.05rem 0.5rem;margin-right:0.4rem}
+.qtime{color:#999;font-size:0.78rem;margin-left:0.4rem}
+.numtab td,.numtab th{white-space:nowrap}
+.maker-ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;margin:0.35rem 0}
+.maker-part{color:#4FC3F7;font-weight:700;font-size:0.82rem;width:3.6rem}
+.maker-ctl button{padding:0.3rem 0.8rem;border-radius:6px;border:1px solid #555;background:#1c1c1c;color:#ddd;cursor:pointer;font-size:0.8rem}
+.maker-ctl button.on{background:#4FC3F7;color:#111;border-color:#4FC3F7;font-weight:700}
+.maker-ctl input{flex:1;max-width:420px}
+.maker-lr{font-size:0.85rem;min-width:4rem}
+.maker-out{font-size:0.88rem;margin:0.5rem 0}
+.shot{margin:0.8rem 0}
+.shot img{width:100%;max-width:900px;border-radius:6px;border:1px solid #333}
+.shot figcaption{font-size:0.8rem;color:#999;margin-top:0.3rem}
+.step{display:inline-block;background:#4FC3F7;color:#111;font-weight:700;border-radius:50%;width:1.4rem;height:1.4rem;text-align:center;line-height:1.4rem;margin-right:0.4rem;font-size:0.8rem}
+</style>
+<nav class="section-nav"><div style="display:flex;align-items:center;gap:0.1rem;margin-right:0.8rem;border-right:1px solid #333;padding-right:0.8rem"><span style="color:#666;font-size:0.5rem;white-space:nowrap">回:</span><a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_8.html">8</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_9.html">9</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_10.html">10</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="aitd2_week_11.html">11</a> <a style="color:#4FC3F7;background:rgba(79,195,247,0.15);font-size:0.6rem;padding:0.2rem 0.5rem;border-radius:4px" href="aitd2_week_12.html">12</a> <a style="color:#999;font-size:0.6rem;padding:0.2rem 0.5rem" href="index.html">全体</a> <a style="color:#666;font-size:0.6rem;padding:0.2rem 0.5rem" href="https://rnmuds.github.io/2026AI_TD/">Ⅰ</a></div>
+  <a href="#sec-overview">今日やること</a>
+  <a href="#sec-flow">本日の流れ</a>
+  <a href="#sec-prep">0. 準備</a>
+  <a href="#sec-relay" class="nav-assignment">冒頭① LoRA の説明</a>
+  <a href="#sec-show" class="nav-assignment">冒頭② 見せ合い</a>
+  <a href="#sec-hp">ハイパーパラメータ</a>
+  <a href="#sec-ex1" class="nav-assignment">演習1 問1〜3</a>
+  <a href="#sec-ui">MLflow の画面</a>
+  <a href="#sec-ex2" class="nav-assignment">演習2 問4〜5</a>
+  <a href="#sec-slides" class="nav-assignment">スライド</a>
+  <a href="#sec-submit" class="nav-exam">提出</a>
+  <a href="#sec-option">オプション課題</a>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-badge">人工知能(AI)テクノロジデザインⅡ（AI_TD2）─ 2026年度 4学期</div>
+    <p style="font-size:0.85rem;opacity:0.7;margin-bottom:0.3rem">武蔵野大学データサイエンス学部　中村 亮太</p>
+    <h1>第12回：ハイパーパラメータ ― MLflow に記録して、自分で選ぶ</h1>
+    <p>冒頭は<strong>第11回のふりかえり</strong>（LoRA の説明・結果の見せ合い）。本編は教科書 第11章の <strong>MLflow</strong> で、最適化手法・バッチサイズ・学習率を自分で選んで比べ、選んだ設定が本当に良いかを確かめる。</p>
+  </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="sec-overview" style="padding-top:2.5rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7;background:linear-gradient(135deg,#141414,#111a24)">
+      <div class="card-header"><h3>📌 今日やること</h3></div>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">パート</th><th>やること</th><th style="width:34%">分かること</th></tr>
+        <tr><td><strong>冒頭①</strong></td><td>LoRA 入門の絵とヒントのスライドを 1 枚ずつ交代して説明する</td><td>W を固定し、小さな A・B だけを学習する理由を言えるか</td></tr>
+        <tr><td><strong>冒頭②</strong></td><td>第11回の結果（凍結・LoRA・最後の2層）を 1 人ずつ見せ合う</td><td>LoRA が効く課題と効かない課題の違い</td></tr>
+        <tr><td><strong>演習1</strong></td><td>比べる設定と値を自分で決め、for 文で回して MLflow に記録 → ブラウザで比べる → 10 エポックで足りていたかを確かめる</td><td>どの設定が・どう学習を変えるか（グラフで見る）。「悪い設定」と「歩数不足」の違い</td></tr>
+        <tr><td><strong>演習2</strong></td><td>検証用で選ぶ → 初期設定との差÷SD → 新しいシードで回し直す → テスト（評価）用で 1 回</td><td>選んだ設定は本当に良いか。選ぶと値が高めに出る（楽観の差）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMISSION GUIDE ============ -->
+<section style="padding-top:2rem;padding-bottom:0">
+  <div class="container">
+    <div class="submission-box">
+      <h3>📤 提出ガイド（<strong>全員が個人で提出</strong>・zip にしない）</h3>
+      <div class="submission-items">
+        <a href="#sec-slides" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">1</span><span class="tag tag-standard">スライド</span>AI_TD2_学籍番号_氏名.pdf（第8〜11回の分＋今日の 3 枚）</a>
+        <a href="#sec-ex1" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">2</span><span class="tag tag-standard">演習1</span>ex1.ipynb</a>
+        <a href="#sec-ex2" class="sub-item" style="text-decoration:none;color:inherit"><span class="sub-count">3</span><span class="tag tag-standard">演習2</span>ex2.ipynb</a>
+      </div>
+      <div style="background:#0a1a2e;border:1px solid #2a6a9a;border-radius:8px;padding:0.8rem 1rem;margin-top:1rem;font-size:0.85rem;color:#81D4FA">
+        Open-LMS の<a href="https://musashino-u.myopenlms.net/course/view.php?id=7915" target="_blank" rel="noopener" style="color:#4FC3F7">「第12回 課題提出」</a>へ3ファイル（期限：第13回の授業開始 13:10）。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIME FLOW ============ -->
+<section id="sec-flow" style="padding-top:1rem;padding-bottom:0">
+  <div class="container">
+    <div class="card" style="border-left:4px solid #4FC3F7">
+      <div class="card-header"><h3>本日の流れ（150分・教室）</h3></div>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:6rem">時間</th><th>内容</th></tr>
+        <tr><td>0–5</td><td><a href="#sec-prep" style="color:#4FC3F7">準備</a>（演習のファイルを取る・ex1 の (1) を実行しておく）</td></tr>
+        <tr><td>5–20</td><td><a href="#sec-relay" style="color:#4FC3F7"><strong>冒頭① LoRA の説明</strong></a>（絵とヒントのスライドを 1 人 1 枚 → 全員が 1 文で言う）</td></tr>
+        <tr><td>20–35</td><td><a href="#sec-show" style="color:#4FC3F7"><strong>冒頭② 第11回の結果の見せ合い</strong></a>（1 人 2 分）</td></tr>
+        <tr><td>35–45</td><td><a href="#sec-hp" style="color:#4FC3F7">ハイパーパラメータと MLflow</a>（教員がこのページで説明）</td></tr>
+        <tr><td>45–90</td><td><a href="#sec-ex1" style="color:#4FC3F7"><strong>演習1</strong></a> 問1〜3 → <a href="#sec-ui" style="color:#4FC3F7">MLflow の画面</a>で比べる → 2 回目の設定 → 100 エポックで確かめる</td></tr>
+        <tr><td>90–115</td><td><a href="#sec-ex2" style="color:#4FC3F7"><strong>演習2</strong></a> 問4〜5 → テスト（評価）用で 1 回 → モデルを登録 → 考察</td></tr>
+        <tr><td>115–140</td><td><a href="#sec-slides" style="color:#4FC3F7"><strong>スライド①〜③</strong></a>（MLflow の画面のスクリーンショットを貼る）</td></tr>
+        <tr><td>140–150</td><td><a href="#sec-submit" style="color:#4FC3F7"><strong>提出</strong></a></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREP ============ -->
+<section id="sec-prep">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">0</div>
+      <h2>準備</h2>
+    </div>
+    <div class="card standard">
+<pre><span class="fn">cd</span> ~/AI_TD
+<span class="fn">git</span> fetch origin
+<span class="fn">git</span> checkout origin/main -- course2/day12 common setup
+<span class="fn">source</span> .venv/bin/activate
+<span class="fn">python</span> -c <span class="str">"import mlflow; print(mlflow.__version__)"</span>   <span class="cm"># 3 以上なら OK．エラーなら pip install -r requirements.txt</span>
+<span class="fn">code</span> .</pre>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>演習は第8回の写真（<code>assets/c2data/</code>）と DINOv2 を使う。冒頭の前に ex1.ipynb の (1) まで実行しておく（写真を DINOv2 に通すのは初回の 1 回だけ）</li>
+        <li>Google スライド（AI_TD2_学籍番号_氏名）の、第11回の 3 枚を開いておく（冒頭②で使う）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RELAY ============ -->
+<section id="sec-relay">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FF6B6B">冒</div>
+      <h2>冒頭① LoRA の基礎を自分の言葉で説明する（15分）</h2>
+    </div>
+    <div class="card standard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">順</th><th>やること</th></tr>
+        <tr><td>説明（1 枚 2 分）</td><td><a href="slides/aitd2_week12_lora_hint.html" target="_blank" style="color:#4FC3F7"><strong>LoRA 入門の絵とヒントのスライド（6 枚）</strong></a>を 1 人 1 枚、MEMBER_NO の順に説明する（6 枚目は 1 番の人）。絵を指しながら、ヒントの言葉を全部使って話す</td></tr>
+        <tr><td>赤い問い</td><td>各スライドの赤い問いにも答える。分からなければグループで考える</td></tr>
+        <tr><td>質問</td><td>「なぜそうするのか」が出なかったら、次の人が聞く（例：なぜ B は 0 から始めるのか／なぜ W を直さないのか）</td></tr>
+        <tr><td>まとめ（3分）</td><td>最後のスライドで、全員が LoRA を 1 文で言う</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem;margin-top:0.4rem">
+        <li>第11回の <code>c2_d11_explain.pdf</code>（分からなかった所のスライド）を見ながら話してよい</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="sec-show">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FF6B6B">冒</div>
+      <h2>冒頭② 第11回の結果の見せ合い（15分）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問い：LoRA で本体を少し直すと、凍結より上がる課題・上がらない課題は何が違うか</h3></div>
+      <ul class="point-list" style="font-size:0.85rem">
+        <li><strong>説明（1 人 2 分）</strong>：第11回のスライド②（検証用の 3 つの方法・テスト（評価）用の判定）を見せる</li>
+        <li><strong>まとめる</strong>：LoRA が凍結より上がった人・上がらなかった人で、写真の違い（クラスの違いの小ささ・背景）を比べる</li>
+      </ul>
+
+      <h4 style="margin-top:1rem">話す順番（2 分・4 文）</h4>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:7rem">順番</th><th>言うこと（自分の数値を入れる）</th><th style="width:38%">教員の例（犬3種）</th></tr>
+        <tr><td><strong>① 予測</strong><br>（20 秒）</td><td>「LoRA は凍結より ＿ ポイント上がると予測した」</td><td>LoRA が一番で、3 ポイント上がると予測した</td></tr>
+        <tr><td><strong>② 結果</strong><br>（40 秒）</td><td>3 つの方法の検証用の平均と SD、学習する数を図で指す</td><td>凍結 89.3・LoRA 88.0・最後の2層 89.3（SD 4〜5）。学習する数は 1,155・7.5 万・355 万</td></tr>
+        <tr><td><strong>③ 判定</strong><br>（30 秒）</td><td>差÷SD と判定。選んだ方法とテスト（評価）用の正解率</td><td>LoRA − 凍結 ＝ −1.3、差の SD 5.8 → 差÷SD 0.2 で「差があるとは言えない」。差がないので学習する数が少ない凍結を選んだ。テスト（評価）用 79.7</td></tr>
+        <tr><td><strong>④ なぜ</strong><br>（30 秒）</td><td>予測が当たった・外れた理由を写真の特徴で言う</td><td>予測は外れた。犬種は DINOv2 がもともと得意で、直す余地が小さいのだと思う。rank 16 も 88.0 で同じ、見る所の重なりも 80〜92% でほぼ変わらない</td></tr>
+      </table>
+      <figure style="margin:0.8rem 0"><img src="img/w11_val.png" alt="教員の例：犬3種で 3 つの方法の検証用の正解率" style="max-width:560px;width:100%;border-radius:6px"><figcaption style="font-size:0.8rem;color:#999;margin-top:0.3rem">教員の例の図（犬3種）。3 本の棒がほぼ同じ高さ・シードごとの点（灰色）の範囲が重なる → 差があるとは言えない</figcaption></figure>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:9rem">比べる例</th><th>凍結 → LoRA</th><th>写真の特徴</th></tr>
+        <tr><td>犬3種</td><td>89.3 → 88.0（検証用）：上がらない</td><td>DINOv2 が学習に使った写真に近い（と考えられる）</td></tr>
+        <tr><td>ケーブル</td><td>84.5 → 90.0（テスト（評価）用）：上がる</td><td>正常と不良の違いが小さい（ピン 1 本）・DINOv2 があまり見ていない種類の写真（と考えられる）</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>聞く側：自分の結果と比べて「上がった・上がらない」のどちらだったかを 1 つ言う</li>
+        <li>上がらなかった人も失敗ではない：「差があるとは言えない」も結果。理由を写真の特徴で言えればよい</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HYPERPARAMETER ============ -->
+<section id="sec-hp">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#4FC3F7">説</div>
+      <h2>ハイパーパラメータと MLflow（10分）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem">📽 <a href="slides/aitd2_week12_mlflow.html" target="_blank" style="color:#4FC3F7"><strong>説明スライド：MLflow の概要・なぜ必要か・進め方・LLMOps との関係（14 枚）</strong></a></p>
+      <p style="font-size:0.85rem"><strong>ハイパーパラメータ</strong>＝学習の前に人が決める設定。重み（学習で決まる数）とは別。今日は教科書 第11章と同じ 3 つを比べる。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:9rem">設定</th><th>何を決めるか</th><th style="width:22%">初期設定</th></tr>
+        <tr><td><strong>最適化手法</strong>（optimizer）</td><td>坂の下り方。SGD はそのまま下る・Momentum_SGD は勢いをつける・Adam は重みごとに歩幅を変える</td><td>Adam</td></tr>
+        <tr><td><strong>バッチサイズ</strong>（batch_size）</td><td>1 歩に使う写真の枚数。小さいと 1 エポックの歩数が多く、向きはぶれる</td><td>16</td></tr>
+        <tr><td><strong>学習率</strong>（learning_rate）</td><td>1 歩の大きさ</td><td>0.001</td></tr>
+      </table>
+      <p style="font-size:0.82rem;margin-top:0.4rem"><strong>エポック数は？</strong>　全部の設定で 10 にそろえる（教科書 第11章と同じ）。第9回は 100 だった。<strong>10 で足りているか</strong>は、演習1 の最後に自分で確かめる。</p>
+
+      <h4 style="margin-top:1rem">学習率：小さすぎても、大きすぎても困る</h4>
+      <button class="replay" data-replay="w12-lr">▶ もう一度</button>
+      <svg id="w12-lr" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="損失の谷を 3 つの玉が 10 歩で下る。学習率が小さい玉は谷底に届かない。ちょうどよい玉は谷底で止まる。大きい玉は谷を飛び越えて左右にはねる"></svg>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>小さすぎる（0.0001）：谷底に着くまでに歩数がたくさん要る → 正解率がゆっくりしか上がらない</li>
+        <li>大きすぎる（0.1）：谷を飛び越える → 正解率は高くても <strong>val_loss が大きい</strong>（外した写真に強い自信で外す）</li>
+      </ul>
+
+      <h4 style="margin-top:1rem">MLflow：1 回の学習を 1 つの Run として記録し、並べて比べる</h4>
+      <button class="replay" data-replay="w12-run">▶ もう一度</button>
+      <svg id="w12-run" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="for 文で学習率を 4 通りに変えて学習するたびに、Experiment の中に Run が 1 つずつ増える。Run には設定（param）とエポックごとの値（metric）が入る。ブラウザで Run を並べると、表とグラフで比べられる"></svg>
+      <table style="font-size:0.82rem;margin-top:0.4rem">
+        <tr><th style="width:9rem">MLflow の言葉</th><th>今日の中身</th><th style="width:30%">書くコード（教科書と同じ）</th></tr>
+        <tr><td>Experiment</td><td>1 つの比べる実験（例：学習率を比べる）</td><td><code>mlflow.set_experiment(名前)</code></td></tr>
+        <tr><td>Run</td><td>1 つの設定で学習した 1 回分（5 シードの平均）</td><td><code>with mlflow.start_run(run_name=…):</code></td></tr>
+        <tr><td>param</td><td>設定（optimizer・batch_size・learning_rate）</td><td><code>mlflow.log_param(名前, 値)</code></td></tr>
+        <tr><td>metric</td><td>測った値（train_loss・train_acc・val_loss・val_acc）。step＝エポック</td><td><code>mlflow.log_metric(名前, 値, step=epoch)</code></td></tr>
+      </table>
+
+      <h4 style="margin-top:1rem">選ぶと高めに出る（楽観の差）</h4>
+      <button class="replay" data-replay="w12-opt">▶ もう一度</button>
+      <svg id="w12-opt" class="anim" viewBox="0 0 900 300" font-family="Noto Sans JP, Hiragino Sans, sans-serif" role="img" aria-label="本当の実力が同じ 90 点の設定を 6 つ測ると、たまたまのぶれで 86 から 94 に散らばる。一番高い 94 を選んで新しいシードで測り直すと 90 前後に戻る。下がった分が楽観の差"></svg>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>測った値 ＝ 本当の実力 ＋ たまたまのぶれ。一番を選ぶと、上に振れた設定を選びやすい</li>
+        <li>1 回だけ測った楽観の差は、0 やマイナスになることもある。くり返した平均ではプラスになる（演習2 の (3) で体験する）</li>
+        <li>確かめ方：選ぶのに使っていない<strong>新しいシード</strong>（検証用の別の分け方）で回し直す。テスト（評価）用は最後に 1 回だけ</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX1 ============ -->
+<section id="sec-ex1">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#81C784">1</div>
+      <h2>演習1 ハイパーパラメータを比べて MLflow に記録する ― <code>ex1.ipynb</code>（45分）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem">本体（DINOv2）は凍結し、最後の線形層だけを学習する（第9回と同じ形。エポック数だけ 100 → 10）。1 回の学習は 1 秒未満なので、5 シード × たくさんの値を回せる。</p>
+      <p style="font-size:0.85rem"><strong>ねらい</strong>：一番高い数を当てることではない。① 設定を変えると学習の進み方がどう変わるかを<strong>グラフで見る</strong>　② あとから誰でも確かめられる形で<strong>記録する</strong>。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">問</th><th>書くこと</th><th style="width:30%">教科書</th></tr>
+        <tr><td><span class="qnum">問1</span><span class="qtime">5分</span></td><td>名前から最適化手法を作る if/elif に、<code>"SGD"</code> と <code>"Momentum_SGD"</code>（momentum=0.9）を足す</td><td>コードテンプレート⑨</td></tr>
+        <tr><td><span class="qnum">問2</span><span class="qtime">5分</span></td><td>1 回目に比べる設定（3 つから 1 つ）と値（3〜6 個）を<strong>自分で決める</strong>。理由はスライド①へ</td><td>演習 11.1〜11.3 の「実験目的」</td></tr>
+        <tr><td>(見本)</td><td>お湯の温度を MLflow に記録する小さな例を実行し、param と metric がどこに入るかを見る（書くコードはなし）</td><td></td></tr>
+        <tr><td><span class="qnum">問3</span><span class="qtime">10分</span></td><td>for 文の中で <code>log_param</code>（設定 3 つ）と <code>log_metric</code>（エポックごとの 4 つの値）を書く</td><td>コードテンプレート⑩</td></tr>
+        <tr><td>(4)</td><td>ターミナルで <code>mlflow ui</code> → ブラウザで比べる（<a href="#sec-ui" style="color:#4FC3F7">画面の見方</a>）</td><td>「MLflow の実行方法」</td></tr>
+        <tr><td>(5)</td><td>2 回目：1 回目と違う設定を、1 回目で一番よかった値に固定して比べる</td><td>実験 1 → 2 → 3 と同じ順</td></tr>
+        <tr><td>(6)</td><td>たしかめ：1 回目と同じ設定を 100 エポックまで続け、順位が変わるかを見る（書くコードはなし）</td><td></td></tr>
+      </table>
+      <div style="background:#2a1a0a;border:1px solid #8a5a1a;border-radius:8px;padding:0.7rem 1rem;margin-top:0.8rem;font-size:0.82rem;color:#FFCC80">
+        <strong>教科書との違い（1 行だけ）</strong>：記録先は <code>mlflow.set_tracking_uri("sqlite:///…/c2_d12_mlflow.db")</code>。いまの MLflow（3.18）は教科書の <code>set_tracking_uri("mlruns")</code> をエラーで止める（"filesystem tracking backend … is in maintenance mode"）。ノートブックでは設定済み。
+      </div>
+
+      <h4 style="margin-top:1.2rem">実演：教員が同じノートブックを 2 種類の写真でやった結果</h4>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:9rem">写真</th><th>学習用</th><th>検証用（学習用の 1/4）</th><th>見てほしいこと</th></tr>
+        <tr><td><strong>風景3種</strong>（氷河・山・海）</td><td>1 クラス 400 枚</td><td>300 枚</td><td>枚数が多いので、小さな差まで見える</td></tr>
+        <tr><td><strong>犬3種</strong></td><td>1 クラス 40 枚</td><td>30 枚</td><td>みなさんの写真と同じくらいの枚数</td></tr>
+      </table>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">1</span><strong>1 回目：最適化手法を 6 つ比べる</strong>（ほかは初期設定のまま）</p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th></th><th colspan="3">風景3種（検証用 300 枚）</th><th colspan="3">犬3種（検証用 30 枚）</th></tr>
+        <tr><th>optimizer</th><th>正解率</th><th>SD</th><th>val_loss</th><th>正解率</th><th>SD</th><th>val_loss</th></tr>
+        <tr><td>Adam（初期設定）</td><td>91.7</td><td>1.3</td><td>0.221</td><td>91.3</td><td>6.1</td><td>0.269</td></tr>
+        <tr><td>SGD</td><td>90.9</td><td>1.1</td><td>0.268</td><td><strong style="color:#FF6B6B">76.7</strong></td><td>7.8</td><td>0.571</td></tr>
+        <tr><td>Momentum_SGD</td><td>91.6</td><td>1.0</td><td>0.219</td><td>90.7</td><td>7.2</td><td>0.265</td></tr>
+        <tr><td>RMSProp</td><td>91.3</td><td>1.7</td><td>0.230</td><td><strong>91.3</strong></td><td>3.8</td><td><strong>0.254</strong></td></tr>
+        <tr><td>Adagrad</td><td>90.6</td><td>1.4</td><td>0.286</td><td>85.3</td><td>5.6</td><td>0.507</td></tr>
+        <tr><td>AdamW</td><td><strong>91.7</strong></td><td>1.2</td><td><strong>0.220</strong></td><td>91.3</td><td>6.1</td><td>0.269</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li><strong>読み方</strong>：太字が 1 回目の一番。正解率が同点のときは、val_loss が小さいほうを選ぶ</li>
+        <li><strong>SD を見る</strong>：犬3種の SD は 4〜8。91.3 と 90.7 の差（0.6）は、写真の分け方を変えるだけで入れ替わる</li>
+        <li><strong>SGD だけ低い</strong>（犬3種）：SGD は悪い手法なのか？ → 下の <span class="step">3</span> で確かめる</li>
+      </ul>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">2</span><strong>2 回目：1 回目の一番に固定して、学習率を 4 つ比べる</strong></p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th></th><th colspan="2">風景3種（AdamW）</th><th colspan="2">犬3種（RMSProp）</th></tr>
+        <tr><th>learning_rate</th><th>正解率</th><th>val_loss</th><th>正解率</th><th>val_loss</th></tr>
+        <tr><td>0.1</td><td>89.6</td><td><strong style="color:#FF6B6B">3.258</strong></td><td>88.0</td><td><strong style="color:#FF6B6B">6.811</strong></td></tr>
+        <tr><td>0.01</td><td>90.9</td><td>0.441</td><td>90.7</td><td>0.600</td></tr>
+        <tr><td><strong>0.001</strong></td><td><strong>91.7</strong></td><td><strong>0.220</strong></td><td><strong>91.3</strong></td><td><strong>0.254</strong></td></tr>
+        <tr><td>0.0001</td><td>90.9</td><td>0.278</td><td>85.3</td><td>0.492</td></tr>
+      </table>
+      <figure class="shot"><img src="img/w12_curve2.png" alt="学習率ごとの検証用の正解率と損失（風景3種）"><figcaption>風景3種の (5) の図。左：赤（0.0001）は低い所からゆっくり上がる。右：青（0.1）だけ損失が大きく、しかも増えていく</figcaption></figure>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li><strong>正解率だけでは見えないこと</strong>：学習率 0.1 の正解率は 2 ポイント低いだけなのに、val_loss は約 15 倍。外した写真を「絶対これだ」と自信満々で外している</li>
+      </ul>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">3</span><strong>(6) たしかめ：同じ設定を 100 エポックまで続ける</strong></p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th></th><th colspan="3">風景3種</th><th colspan="3">犬3種</th></tr>
+        <tr><th>optimizer</th><th>10 エポック</th><th>100 エポック</th><th>動いた分</th><th>10 エポック</th><th>100 エポック</th><th>動いた分</th></tr>
+        <tr><td>Adam</td><td>91.7</td><td>90.1</td><td>−1.6</td><td>91.3</td><td>90.0</td><td>−1.3</td></tr>
+        <tr><td>SGD</td><td>90.9</td><td>91.5</td><td>+0.6</td><td>76.7</td><td>91.3</td><td><strong style="color:#81C784">+14.7</strong></td></tr>
+        <tr><td>Momentum_SGD</td><td>91.6</td><td>91.7</td><td>+0.1</td><td>90.7</td><td>91.3</td><td>+0.7</td></tr>
+        <tr><td>RMSProp</td><td>91.3</td><td>90.2</td><td>−1.1</td><td>91.3</td><td>89.3</td><td>−2.0</td></tr>
+        <tr><td>Adagrad</td><td>90.6</td><td>91.7</td><td>+1.1</td><td>85.3</td><td>89.3</td><td>+4.0</td></tr>
+        <tr><td>AdamW</td><td>91.7</td><td>90.1</td><td>−1.7</td><td>91.3</td><td>90.0</td><td>−1.3</td></tr>
+      </table>
+      <figure class="shot"><img src="img/w12_long_small.png" alt="犬3種を 100 エポックまで続けた正解率" style="max-width:720px"><figcaption>犬3種。点線（10 エポック）の時点で、SGD（オレンジ）はまだ上がっている途中。100 エポックでは Adam に追いつく</figcaption></figure>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>SGD は「悪い手法」ではなく「<strong>歩数が足りなかった</strong>」。言えるのは「10 エポックで比べたら Adam が上」まで</li>
+        <li>逆に Adam・RMSProp は、続けると少し下がる（学習用の写真に合わせすぎ）。長く学習すればよいわけでもない</li>
+        <li>自分の写真では違う結果になってよい。見る所は「線が上がっている途中か・平らか・下がり始めたか」</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MLFLOW UI ============ -->
+<section id="sec-ui">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#81C784">画</div>
+      <h2>MLflow の画面の見方（演習1 の (4)）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem"><span class="step">1</span>VS Code で<strong>新しいターミナル</strong>を開き、AI_TD の一番上のフォルダで起動する（ノートブックは開いたまま）。</p>
+<pre><span class="fn">source</span> .venv/bin/activate
+<span class="fn">mlflow</span> ui --backend-store-uri sqlite:///results/c2_d12_mlflow.db</pre>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>表示された <code>http://127.0.0.1:5000</code> を ⌘ を押しながらクリック。5000 が使用中なら末尾に <code>--port 5001</code></li>
+        <li>終わったらターミナルで <code>Control + C</code>。止めずにターミナルを閉じると、次に起動できない（教科書と同じ注意）</li>
+      </ul>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">2</span>最初の画面は「GenAI」向け。左上の <strong>Model training</strong> を押し、右の <strong>MLflow Assistant</strong> は × で閉じる。</p>
+      <figure class="shot"><img src="img/w12_ml00.png" alt="開いた直後の画面"><figcaption>開いた直後。左上が GenAI、右に Assistant が出ている</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml01.png" alt="Experiments の一覧"><figcaption>Model training に切り替えた後の Experiments の一覧。見本、演習1 の 1 回目・2 回目、演習2 のテスト（評価）用、オプションの「発明」が並ぶ</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">3</span>自分の実験（<code>第12回_1_…</code>）を開く → <strong>Columns</strong> で Metrics と Parameters にチェック（Dataset・Source・Models は外してよい）。</p>
+      <figure class="shot"><img src="img/w12_ml02.png" alt="Runs の一覧（最初）"><figcaption>開いた直後の Runs。値ごとに 1 つの Run（色つきの丸）。最初は設定と結果の列が出ていない</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml03.png" alt="Columns のメニュー"><figcaption>Columns → Metrics (5)・Parameters (4) にチェック</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml04.png" alt="列を足した Runs の表"><figcaption>列を足した表。val_acc は最後のエポックの 5 シード平均（ノートブックの表と同じ数。例：AdamW は 91.73… → 表では 91.7）</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">4</span>上の左から 2 つ目のボタン（折れ線の絵）で <strong>Chart</strong>。エポックごとのグラフが Run ごとの色で並ぶ。⛶ で 1 枚を大きくできる。横軸の Step は 0 から（0 ＝ 1 エポック目）。</p>
+      <figure class="shot"><img src="img/w12_ml05.png" alt="最適化手法のグラフ"><figcaption>1 回目（最適化手法）の Chart。右上の val_acc で、2 本（SGD と Adagrad）だけが低い所からゆっくり上がる。似た色の線は、点に矢印を合わせると Run の名前が出る</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml06.png" alt="学習率のグラフ"><figcaption>2 回目（学習率）の Chart。緑＝0.0001 は正解率が 65 あたりからゆっくり上がる。赤＝0.1 は train_loss が高いまま上下にゆれる</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml07.png" alt="val_loss を大きく表示"><figcaption>val_loss を ⛶ で拡大。0.1（赤）だけ 2.3〜3.3 で、しかも増えていく。ほかの 3 つは 1 より下。正解率では見えない違いが損失で見える</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">5</span>表の左端のチェックを全部入れる → 上に出る <strong>Compare</strong>。Parallel Coordinates の Metrics を <code>val_acc</code> にする。下には設定と値の表（違う所に色）。</p>
+      <figure class="shot"><img src="img/w12_ml08.png" alt="Compare の Parallel Coordinates"><figcaption>Compare：左の軸が optimizer、右の軸が val_acc。SGD と Adagrad の線が下へ向かう。<strong>軸の目もりに注意</strong>：右の軸は 90.6〜91.7 で、上から下まで 1.1 ポイントしかない</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml09.png" alt="Compare の表"><figcaption>Compare の下の表。Parameters で違うのは optimizer だけ（色つきの行）＝ 1 つずつ変えて比べている</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">6</span>Run の名前を押すと 1 回分の詳細。Model metrics タブで、その Run のグラフ。</p>
+      <figure class="shot"><img src="img/w12_ml10.png" alt="Run の詳細"><figcaption>optimizer_SGD の Run。Metrics（最後の値）と Parameters（ノートブックで log_param した 4 つ）</figcaption></figure>
+      <p style="font-size:0.82rem;color:#999">スライド②に貼るのは、4（Chart）か 5（Compare）のスクリーンショット（⌘＋Shift＋4 で範囲を選ぶ）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EX2 ============ -->
+<section id="sec-ex2">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#81C784">2</div>
+      <h2>演習2 選んで確かめる ― <code>ex2.ipynb</code>（25分）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem"><strong>ねらい</strong>：「一番高かったから」ではなく、「確かめたら差があった・なかったから」と理由を言って設定を決める。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">問</th><th>やること</th><th style="width:30%">使う写真</th></tr>
+        <tr><td>(1)</td><td>演習1 の Run を MLflow から表で読む（<code>mlflow.search_runs</code>）</td><td></td></tr>
+        <tr><td><span class="qnum">問4</span><span class="qtime">3分</span></td><td>検証用の平均の大きい順（同点は val_loss の小さい順）に並べ、先頭を選ぶ</td><td>検証用（シード 0〜4）</td></tr>
+        <tr><td>(2)</td><td>選んだ設定 − 初期設定 の差÷SD</td><td>検証用（シード 0〜4）</td></tr>
+        <tr><td>(3)</td><td>体験：実力が同じ 6 つから一番を選ぶと、どれだけ高めに出るか（書くコードはなし）</td><td>（乱数）</td></tr>
+        <tr><td><span class="qnum">問5</span><span class="qtime">3分</span></td><td>新しいシード 5〜9 で回し直し、楽観の差 ＝ 選んだとき − 新しいシード</td><td>検証用（別の分け方）</td></tr>
+        <tr><td>(4)</td><td>テスト（評価）用で 1 回 → MLflow に記録 → モデルを <code>log_model</code>・<code>register_model</code>（第13回でアプリにする）</td><td>テスト（評価）用</td></tr>
+        <tr><td>(6)</td><td>考察 2 つ（表の値を引用。差の大きさと確かさの両方で考える）</td><td></td></tr>
+      </table>
+
+      <h4 style="margin-top:1.2rem">(3) の体験：実力が同じでも、一番を選ぶと高く見える</h4>
+      <p style="font-size:0.82rem">どの設定も実力 90% と決めて、30 枚の写真で 6 つの設定を測ったつもりの数を乱数で作る。一番を選び、測り直す。</p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th>回</th><th>一番の値</th><th>測り直した値</th><th>楽観の差</th></tr>
+        <tr><td>1 回目</td><td>100.0</td><td>90.0</td><td>10.0</td></tr>
+        <tr><td>4 回目</td><td>100.0</td><td>86.7</td><td>13.3</td></tr>
+        <tr><td>5 回目</td><td>93.3</td><td>90.0</td><td>3.3</td></tr>
+        <tr><td><strong>2000 回の平均</strong></td><td><strong>96.4</strong></td><td><strong>89.8</strong></td><td><strong style="color:#FF6B6B">6.5</strong></td></tr>
+      </table>
+
+      <h4 style="margin-top:1.2rem">実演：選んだ設定は、初期設定より良かったか</h4>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th></th><th colspan="2">風景3種（選んだ ＝ AdamW）</th><th colspan="2">犬3種（選んだ ＝ RMSProp）</th></tr>
+        <tr><th>手順</th><th>選んだ</th><th>初期設定</th><th>選んだ</th><th>初期設定</th></tr>
+        <tr><td>(2) 検証用（シード 0〜4）</td><td>91.7</td><td>91.7</td><td>91.3</td><td>91.3</td></tr>
+        <tr><td>問5 新しいシード（5〜9）</td><td>92.0</td><td>92.0</td><td>90.0</td><td>90.0</td></tr>
+        <tr><td>シードを替えて動いた分</td><td>−0.3</td><td>−0.3</td><td>+1.3</td><td>+1.3</td></tr>
+        <tr><td>(4) テスト（評価）用</td><td>91.1</td><td>91.1</td><td>80.0</td><td>80.0</td></tr>
+        <tr><td>判定</td><td colspan="2">差があるとは言えない（差÷SD 0.4）</td><td colspan="2">差なし（60 枚すべて同じ答え）</td></tr>
+      </table>
+      <p style="font-size:0.8rem;color:#999">初期設定 ＝ Adam・バッチ 16・学習率 0.001。選んだ設定も、バッチ 16・学習率 0.001 は同じだった。</p>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li><strong>楽観の差の読み方</strong>：犬3種の +1.3 は「選んだせい」ではない。選んでいない初期設定も同じ +1.3 動いた ＝ 写真の分け方の違い。<strong>必ず初期設定の行と見比べる</strong></li>
+        <li><strong>検証用とテスト（評価）用の高さの違い</strong>（犬3種 91.3 → 80.0）：検証用は学習用と一緒に集めた写真、テスト（評価）用は別に用意した写真。難しさが違うので、比べるのは同じ行の中だけ</li>
+        <li><strong>結論の例</strong>：「最適化手法と学習率を変えても、初期設定より良いとは言えなかった。第13回は初期設定のまま使う」。変えないと決めた理由を数で言えるのも、立派な成果</li>
+      </ul>
+
+      <h4 style="margin-top:1.2rem">「88% と 92%」は大きな差か ― 大きさと確かさは別に考える</h4>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:6rem">見る所</th><th>聞くこと</th><th>88% と 92% なら</th></tr>
+        <tr><td><strong>大きさ</strong></td><td>差が本当なら、使う人にとって意味があるか</td><td><strong>大きい</strong>。1000 枚で間違いが 120 枚 → 80 枚。サービスなら見過ごせない</td></tr>
+        <tr><td><strong>確かさ</strong></td><td>測り直しても同じ向きの差が出るか（差÷SD）</td><td>写真が 30 枚なら<strong>分からない</strong>。4 ポイントは写真 1 枚ほどの違い</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>大きいが確かでない差は「差がない」ではなく「<strong>いまの枚数では決められない</strong>」。次にすることは、写真を増やして測り直すこと</li>
+        <li>目安：正解率 90% あたりで 4 ポイントの差を見分けるには、テスト用の写真が 450 枚くらい要る（別々の写真で測り、差÷SD ＝ 2 とする場合）</li>
+        <li>風景3種（検証用 300 枚）の SD は 1〜2、犬3種（30 枚）は 4〜8。枚数を増やすと、見える差が細かくなる</li>
+      </ul>
+      <figure class="shot"><img src="img/w12_ml11.png" alt="テスト（評価）用の実験"><figcaption>(4) の後の「第12回_テスト（評価）用」。Models の列に登録したモデル AITD2_第12回 v1</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml12.png" alt="Model registry"><figcaption>左の Model registry。登録したモデルの一覧（もう一度実行すると Version 2・3 と増える）</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml13.png" alt="モデルのバージョン"><figcaption>Version 1 の Tags：設定・クラス名・テスト（評価）用の正解率（教科書の set_model_version_tag と同じ）</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDES ============ -->
+<section id="sec-slides">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#FFB800">ス</div>
+      <h2>スライド ― ①〜③（25分）</h2>
+    </div>
+    <div class="card standard">
+      <p style="font-size:0.85rem">第11回の分の<strong>後ろに3枚を足す</strong>。</p>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:6.5rem">スライド</th><th style="width:34%">貼るもの</th><th>書くこと</th></tr>
+        <tr><td><strong>① 問い</strong></td><td>（なし）</td><td>・「どの設定を・どの値に変えると、初期設定より上がるか」<br>・比べた設定と値・選んだ理由・予測</td></tr>
+        <tr><td><strong>② 結果</strong></td><td>MLflow の画面のスクリーンショット（Chart か Compare）<br><code>c2_d12_tables.txt</code> の演習1 の表</td><td>・一番大きく動いた設定と、その理由（グラフのどこで分かるか）<br>・100 エポックまで続けると順位は変わったか<br>・val_acc は同じでも val_loss が違う Run があったか</td></tr>
+        <tr><td><strong>③ 判断</strong></td><td><code>c2_d12_tables.txt</code> の演習2 の表</td><td>・選んだ設定と初期設定の差÷SD・楽観の差・テスト（評価）用<br>・第13回で使う設定と理由</td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.85rem;margin-top:0.5rem">
+        <li>図は <code>~/AI_TD/results</code> からドラッグ（<code>c2_d12_fig_curve1.png</code>・<code>curve2.png</code> も使える）。数値はノートブックの表のとおりに書く</li>
+        <li>提出：全部を「ファイル → ダウンロード → PDF ドキュメント」。名前は <code>AI_TD2_学籍番号_氏名.pdf</code> のまま</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUBMIT ============ -->
+<section id="sec-submit">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#E57373">提</div>
+      <h2>提出</h2>
+    </div>
+    <div class="card standard">
+      <table style="font-size:0.85rem">
+        <tr><th style="width:14rem">ファイル</th><th>中身</th></tr>
+        <tr><td><code>AI_TD2_学籍番号_氏名.pdf</code></td><td>書きためた全部（第8〜11回の分＋今日の 3 枚）。Google スライドからダウンロードした名前のまま</td></tr>
+        <tr><td><code>ex1.ipynb</code>・<code>ex2.ipynb</code></td><td>実行結果・予測・振り返り・考察が残ったもの</td></tr>
+      </table>
+      <div class="notion-submit"><div><strong>提出:</strong> Open-LMS の<a href="https://musashino-u.myopenlms.net/course/view.php?id=7915" target="_blank" rel="noopener" style="color:#4FC3F7">「第12回 課題提出」</a>へ各自アップロード（期限：第13回の授業開始 13:10）</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPTION ============ -->
+<section id="sec-option">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num" style="background:#B388FF">＋</div>
+      <h2>オプション課題 ― 最適化手法を発明する：AI が見つけた手法に続け（任意・加点）</h2>
+    </div>
+    <div class="card standard">
+      <div class="card-header"><h3>問い：Adam より良い最適化手法を、自分の手と自動の探索で作れるか。「勝った」と言ってよいか</h3></div>
+      <p style="font-size:0.85rem">最適化手法は、天才がひらめくもの<strong>だった</strong>。いまは<strong>機械が見つける</strong>ものにもなっている。同じことを、自分の写真でやってみる。</p>
+      <table style="font-size:0.82rem">
+        <tr><th style="width:4.5rem">年</th><th style="width:13rem">出来事</th><th>1 行の説明</th></tr>
+        <tr><td>2014</td><td>Adam</td><td>人が考えた手法。いまも標準（演習1 の初期設定）</td></tr>
+        <tr><td>2023</td><td><a href="https://arxiv.org/abs/2302.06675" target="_blank" rel="noopener" style="color:#4FC3F7">Lion</a></td><td>Google が、プログラムを自動で書きかえて試す探索で<strong>見つけた</strong>手法。式はたった 3 行</td></tr>
+        <tr><td>2024〜</td><td><a href="https://arxiv.org/abs/2502.16982" target="_blank" rel="noopener" style="color:#4FC3F7">Muon</a></td><td>更新の行列を「直交化」する（どの向きも同じ強さにそろえる）手法。大規模言語モデル Kimi K2 などの学習に使われた</td></tr>
+        <tr><td>2025</td><td><a href="https://arxiv.org/abs/2512.11853" target="_blank" rel="noopener" style="color:#4FC3F7">進化で手法を探す研究</a></td><td>手法の部品を遺伝子のように組み合わせて、Adam より良いものを探した</td></tr>
+        <tr><td>2026</td><td><a href="https://github.com/karpathy/autoresearch" target="_blank" rel="noopener" style="color:#4FC3F7">autoresearch</a></td><td>AI エージェントが学習のコードを書きかえ、5 分の実験を一晩中くり返す</td></tr>
+      </table>
+
+      <h4 style="margin-top:1.2rem">まず触ってみる：最適化手法メーカー</h4>
+      <p style="font-size:0.82rem">部品を選ぶと、谷を 40 歩下る。★ が谷底。横はゆるい坂、縦は急な坂。<strong>挑戦：40 歩後の損失を 0.0001 より小さくできるレシピを 3 つ見つける。</strong></p>
+      <div id="maker" class="maker"></div>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li>試すこと：<code>符号</code> は谷底で止まれるか → <code>予定</code> を「だんだん小さく」にすると？</li>
+        <li>谷で強い手法が、写真でも強いとは限らない。だから次は、自分の写真で確かめる</li>
+      </ul>
+
+      <h4 style="margin-top:1.2rem">やること ― <code>opt_optimizer.ipynb</code>（45〜60 分・計算の待ち時間は合わせて 1〜3 分）</h4>
+      <table style="font-size:0.85rem">
+        <tr><th style="width:7rem">TODO</th><th>書くこと</th><th style="width:34%">分かること</th></tr>
+        <tr><td>TODO 1</td><td>Lion の 1 歩（3 行）を自分で書き、谷に転がす</td><td>AI が見つけた式の中身</td></tr>
+        <tr><td>TODO 2</td><td>4 つの部品（向き・形・予定・平均 ＝ 72 通り）を組み合わせ、自分のレシピを 3 つ作る</td><td>手法は部品でできている</td></tr>
+        <tr><td>TODO 3</td><td>Optuna に範囲を伝え、100 レシピを自動で試させる（全部 MLflow に記録）</td><td>自動の探索は人より強いか</td></tr>
+        <tr><td>TODO 4</td><td>MLflow の Compare で 100 個を見て、<strong>人が範囲を絞り</strong>、もう 30 レシピ探す</td><td>機械は数を試し、人は意味を読む</td></tr>
+        <tr><td>TODO 5</td><td>新しいシードで測り直し、楽観の差を出す。<strong>調整した Adam</strong> とも戦わせる</td><td>「勝った」と言ってよいか・かけた時間に見合うか</td></tr>
+        <tr><td>最後</td><td>見つけたレシピに名前をつけ、<strong>発見カード</strong>を作る</td><td>学籍番号で探索の出発点が変わるので、見つかる手法は人によって違う</td></tr>
+      </table>
+
+      <h4 style="margin-top:1.4rem">実演：教員がやってみた結果（風景3種）</h4>
+      <p style="font-size:0.85rem;margin-top:0.6rem"><span class="step">1</span>書いた Lion を谷に転がす（TODO 1）</p>
+      <figure class="shot"><img src="img/w12_opt_valley.png" alt="4 つの手法が谷を下る道すじ"><figcaption>Lion（赤）は歩幅がいつも同じなので、谷底 ★ の近くで止まれず、のこぎりの歯のように行ったり来たりする。SGD（青）は急な縦の坂で跳ね返りながら進む</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">2</span>自動の探索 100 個を、72 通りの地図で見る（TODO 3）</p>
+      <figure class="shot"><img src="img/w12_opt_map.png" alt="向きと形の地図"><figcaption>一番高かったのは <strong>勾配 × 直交化</strong>（92.7%）。この表では「名前なし」の組み合わせ。Adam のますは 91.5%。「まだ試していない」ますもある</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">3</span>MLflow の画面で、探さなくてよい所を読む（TODO 4）</p>
+      <figure class="shot"><img src="img/w12_ml15.png" alt="MLflow の Scatter Plot"><figcaption>Compare → Scatter Plot（X＝log10_lr、Y＝val_acc_zoom）。−4（＝0.0001）より左に、高い点が 1 つもない。−3〜−2 の間に一番高い点が集まる</figcaption></figure>
+      <figure class="shot"><img src="img/w12_ml14.png" alt="MLflow の Parallel Coordinates"><figcaption>Compare → Parallel Coordinates。1 本の線が 1 レシピ。濃い赤（高い）の線が「直交化」と log10_lr ＝ −3 のあたりを通る。青い線（低い）は、log10_lr の下の端から出ている</figcaption></figure>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th>探索</th><th>試した数</th><th>はずれの割合（一番より 3 ポイント以上低い）</th><th>検証用の平均</th><th>一番</th></tr>
+        <tr><td>1 回目（広い範囲）</td><td>100</td><td>12%</td><td>90.1</td><td><strong>92.7</strong></td></tr>
+        <tr><td>2 回目（人が絞った後）</td><td>30</td><td><strong style="color:#81C784">0%</strong></td><td><strong>91.7</strong></td><td>92.4</td></tr>
+      </table>
+      <p style="font-size:0.82rem">絞ると、はずれはなくなり、平均も上がった。ただし一番は更新できなかった。</p>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">4</span>本当に Adam に勝ったのか（TODO 5）― <strong>写真の枚数で、結末が分かれた</strong></p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th></th><th></th><th colspan="3">風景3種（1 クラス 400 枚）</th><th colspan="3">犬3種（1 クラス 40 枚）</th></tr>
+        <tr><th>選手</th><th>試した数</th><th>選んだとき</th><th>新しいシード</th><th>テスト（評価）用</th><th>選んだとき</th><th>新しいシード</th><th>テスト（評価）用</th></tr>
+        <tr><td>Adam（初期設定）</td><td>1</td><td>91.7</td><td>92.0</td><td>91.1</td><td>91.3</td><td>90.0</td><td><strong>80.0</strong></td></tr>
+        <tr><td>Adam（調整した）</td><td>20</td><td>91.7</td><td>92.1</td><td>91.3</td><td>92.7</td><td>89.3</td><td>79.7</td></tr>
+        <tr><td>自分のレシピ</td><td>3</td><td>92.3</td><td>92.4</td><td>91.7</td><td>92.7</td><td>90.0</td><td><strong>80.0</strong></td></tr>
+        <tr><td>見つけたレシピ</td><td>130</td><td><strong>92.7</strong></td><td>92.3</td><td><strong>91.9</strong></td><td><strong>93.3</strong></td><td><strong style="color:#FF6B6B">88.7</strong></td><td><strong style="color:#FF6B6B">78.3</strong></td></tr>
+      </table>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li><strong>風景3種</strong>：新しいシードでも、テスト（評価）用でも Adam より上。それでも差は +0.8 で「差があるとは言えない」。有望だが、まだ勝ちとは書けない</li>
+        <li><strong>犬3種</strong>：検証用では 130 個の中で一番だったのに、新しいシードでも、テスト（評価）用でも<strong>最下位</strong>。30 枚の検証用にたまたま合ったレシピをつかんだ</li>
+        <li>みなさんの写真は、どちらの結末になるか</li>
+      </ul>
+      <figure class="shot"><img src="img/w12_opt_optimism_small.png" alt="試した数と楽観の差（犬3種）" style="max-width:640px"><figcaption>犬3種：試す数を増やすほど、オレンジ（選んだときの値）は上がる。しかし青（測り直した値）は 2 個目からほとんど上がらない。差は 1.6 → 4.7 に広がる</figcaption></figure>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">5</span>かけた時間に見合ったか（風景3種）</p>
+      <table class="numtab" style="font-size:0.8rem">
+        <tr><th>選手</th><th>学習の回数（5 シードずつ）</th><th>今日の時間</th><th>LoRA で同じことをしたら（1 回 5 秒）</th><th>初期設定との差</th></tr>
+        <tr><td>Adam（初期設定）</td><td>5</td><td>0.1 秒</td><td>0.4 分</td><td>0.0</td></tr>
+        <tr><td>自分のレシピ</td><td>15</td><td>0.4 秒</td><td>1.2 分</td><td>+0.6</td></tr>
+        <tr><td>見つけたレシピ</td><td>650</td><td>約 18 秒</td><td><strong>54 分</strong></td><td>+0.8</td></tr>
+      </table>
+      <p style="font-size:0.82rem">今日は 18 秒なので気軽に試せる。1 回の学習に何日もかかる大規模モデルなら、650 回は回せない。<strong>仕事なら、どの選手を採用するか。</strong></p>
+
+      <p style="font-size:0.85rem;margin-top:1rem"><span class="step">6</span>発見カード（スライドに貼る）</p>
+      <figure class="shot"><img src="img/w12_opt_card.png" alt="発見カードの例" style="max-width:760px"><figcaption>教員の発見カード「みずうみ式」。勝てなかったと正直に書いてあるカードのほうが、信用できる</figcaption></figure>
+
+      <h4 style="margin-top:1.2rem">スライド（<code>c2_d12_opt_slide.pdf</code>・1 枚）</h4>
+      <ul class="point-list" style="font-size:0.82rem">
+        <li><strong>貼る</strong>：発見カード（確認コード入り）と、地図か「試した数と楽観の差」の図のどちらか</li>
+        <li><strong>書く（各 1〜2 行）</strong>：① 部品はなぜ効いた（効かなかった）と思うか　② 「勝った」と言ってよいか・仕事ではどれを使うか　③ 範囲を絞って 2 回目の探索はどう変わったか・AI が一晩中実験する時代に人がやるべきことは何か</li>
+        <li><strong>評価</strong>：Adam に勝ったかどうかでは決めない。数を根拠に、正直に判断できているかを見る</li>
+        <li>提出 → Open-LMS の<a href="https://musashino-u.myopenlms.net/course/view.php?id=7915" target="_blank" rel="noopener" style="color:#4FC3F7">「第12回 オプション課題 提出（任意）」</a>（期限：第13回の授業開始 13:10）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>AIテクノロジデザインⅡ ─ 2026年度4学期 ─ 第12回</div>
+    <div style="margin-top:0.5rem;font-size:0.8rem;color:#666">&copy;2026 Ryota Nakamura.</div>
+  </div>
+</footer>
+
+<!-- ============ SCRIPTS ============ -->
+<script>
+// Copy button for pre blocks
+document.querySelectorAll('pre').forEach(function(pre) {
+  var btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'コピー';
+  btn.addEventListener('click', function() {
+    // ボタン自身の文字（「コピー」）を含めないよう，ボタンを除いた複製から本文を取る
+    var clone = pre.cloneNode(true);
+    clone.querySelectorAll('.copy-btn').forEach(function(b) { b.remove(); });
+    var code = clone.textContent.replace(/^(Python|JavaScript|HTML|Bash|JSON|Terminal|Directory Tree|\.zshrc|Notion テンプレート)( ── [^\n]+)?\n/, '');
+    navigator.clipboard.writeText(code).then(function() {
+      btn.textContent = 'コピーしました';
+      btn.classList.add('copied');
+      setTimeout(function() {
+        btn.textContent = 'コピー';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  });
+  pre.appendChild(btn);
+});
+
+// Click-to-copy on inline code elements
+document.querySelectorAll(':not(pre) > code').forEach(function(code) {
+  code.title = 'クリックでコピー';
+  code.addEventListener('click', function() {
+    navigator.clipboard.writeText(code.textContent).then(function() {
+      code.classList.add('copied');
+      setTimeout(function() {
+        code.classList.remove('copied');
+      }, 1500);
+    });
+  });
+});
+// Ⅱ第12回のアニメーション（画面に入ると再生．「▶ もう一度」で最初から）
+// 数値は風景3種の実行例（common/c2tune.py・10 エポック・5 シード）から
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var C = {blue: '#4FC3F7', gold: '#FFB800', green: '#81C784', red: '#FF6B6B', purple: '#B388FF', gray: '#888',
+           ink: '#eee', sub: '#bbb', box: '#1c1c1c', dark: '#262626'};
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(s, attrs, parent) {
+    var e = el('text', Object.assign({fill: C.ink, 'font-size': 13, 'text-anchor': 'middle'}, attrs), parent);
+    e.textContent = s;
+    return e;
+  }
+  function fade(e, o, ms) {
+    e.style.transition = 'opacity ' + (ms || 400) + 'ms';
+    e.style.opacity = o;
+  }
+  function hidden(e) { e.style.opacity = 0; return e; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setup(id, run) {
+    var svg = document.getElementById(id);
+    if (!svg) return;
+    var token = 0;
+    function play() {
+      var my = ++token;
+      svg.innerHTML = '';
+      run(svg, function () { return my === token; });
+    }
+    var btn = document.querySelector('[data-replay="' + id + '"]');
+    if (btn) btn.addEventListener('click', play);
+    new IntersectionObserver(function (es, ob) {
+      if (es[0].isIntersecting) { play(); ob.disconnect(); }
+    }, {threshold: 0.4}).observe(svg);
+  }
+
+  // ---------------- 学習率：損失の谷を 10 歩で下る（小さい・ちょうど・大きい）
+  setup('w12-lr', async function (svg, alive) {
+    var cases = [
+      {x0: 30, label: '学習率 0.0001（小さすぎ）', color: C.red, lr: 0.06, note: '10 歩で谷底に届かない'},
+      {x0: 330, label: '学習率 0.001（ちょうど）', color: C.green, lr: 0.35, note: '谷底で止まる'},
+      {x0: 630, label: '学習率 0.1（大きすぎ）', color: C.blue, lr: 0.97, note: '谷を飛び越えてはねる'}
+    ];
+    var W = 240, top = 70, depth = 150;
+    var balls = cases.map(function (c) {
+      var g = el('g', {}, svg);
+      var cx = c.x0 + W / 2;
+      function y(u) { return top + depth * (1 - u * u); }   // u ∈ [-1, 1]：谷の形
+      var d = '';
+      for (var i = 0; i <= 40; i++) {
+        var u = -1 + i / 20;
+        d += (i ? 'L' : 'M') + (cx + u * W / 2).toFixed(1) + ',' + y(u).toFixed(1);
+      }
+      el('path', {d: d, fill: 'none', stroke: C.gray, 'stroke-width': 2}, g);
+      txt(c.label, {x: cx, y: 40, fill: c.color, 'font-size': 15, 'font-weight': 700}, g);
+      var note = hidden(txt(c.note, {x: cx, y: 270, fill: C.sub, 'font-size': 13}, g));
+      var u0 = -0.92;
+      var ball = el('circle', {r: 9, fill: c.color}, g);
+      function place(u) {
+        ball.setAttribute('cx', cx + u * W / 2);
+        ball.setAttribute('cy', y(u) - 10);
+      }
+      place(u0);
+      var step = el('text', {x: cx, y: 250, fill: C.sub, 'font-size': 12, 'text-anchor': 'middle'}, g);
+      return {c: c, u: u0, place: place, note: note, step: step};
+    });
+    txt('損失（低いほど良い）の谷', {x: 450, y: 18, fill: C.sub, 'font-size': 12}, svg);
+    await sleep(700);
+    for (var s = 1; s <= 10; s++) {
+      if (!alive()) return;
+      balls.forEach(function (b) {
+        b.u = b.u - b.c.lr * 2 * b.u;          // 勾配 2u に沿って 1 歩（大きすぎると符号が入れかわる）
+        b.place(b.u);
+        b.step.textContent = s + ' 歩目';
+      });
+      await sleep(450);
+    }
+    balls.forEach(function (b) { fade(b.note, 1); });
+  });
+
+  // ---------------- MLflow：for 文の 1 回ごとに Run が増え，ブラウザで並べて比べる
+  setup('w12-run', async function (svg, alive) {
+    var vals = [['0.1', C.red, 89.6], ['0.01', C.gold, 90.9], ['0.001', C.green, 91.7], ['0.0001', C.purple, 90.9]];
+    el('rect', {x: 20, y: 40, width: 250, height: 220, rx: 8, fill: C.box, stroke: C.gray}, svg);
+    txt('ノートブック', {x: 145, y: 30, fill: C.sub, 'font-size': 12}, svg);
+    var code = ['for lr in [0.1, …, 0.0001]:', '  with mlflow.start_run():', '    log_param("lr", lr)',
+                '    （学習）', '    log_metric("val_acc", 値,', '               step=epoch)'];
+    code.forEach(function (s, i) {
+      var ind = s.length - s.replace(/^ +/, '').length;
+      txt(s.trim(), {x: 34 + ind * 7, y: 72 + i * 28, 'text-anchor': 'start', 'font-size': 11.5, fill: i === 3 ? C.sub : C.ink,
+              'font-family': 'Menlo, monospace'}, svg);
+    });
+    var cursor = el('rect', {x: 26, y: 58, width: 238, height: 20, rx: 3, fill: C.blue, 'fill-opacity': 0.15}, svg);
+    el('rect', {x: 310, y: 40, width: 250, height: 220, rx: 8, fill: '#111a24', stroke: C.blue}, svg);
+    txt('Experiment「学習率を比べる」', {x: 435, y: 30, fill: C.blue, 'font-size': 12}, svg);
+    var ui = hidden(el('g', {}, svg));
+    el('rect', {x: 600, y: 40, width: 280, height: 220, rx: 8, fill: C.box, stroke: C.gray}, ui);
+    txt('ブラウザ（mlflow ui）：val_acc', {x: 740, y: 30, fill: C.sub, 'font-size': 12}, ui);
+    el('line', {x1: 630, y1: 230, x2: 860, y2: 230, stroke: C.gray}, ui);
+    for (var i = 0; i < vals.length; i++) {
+      if (!alive()) return;
+      cursor.setAttribute('y', 58);
+      await sleep(250);
+      cursor.setAttribute('y', 86);
+      var card = hidden(el('g', {}, svg));
+      var y0 = 52 + i * 50;
+      el('rect', {x: 322, y: y0, width: 226, height: 42, rx: 5, fill: C.dark, stroke: vals[i][1]}, card);
+      el('circle', {cx: 336, cy: y0 + 21, r: 6, fill: vals[i][1]}, card);
+      txt('Run：learning_rate = ' + vals[i][0], {x: 348, y: y0 + 17, 'text-anchor': 'start', 'font-size': 11.5}, card);
+      txt('param 3 つ・metric 4 つ × 10 エポック', {x: 348, y: y0 + 34, 'text-anchor': 'start', 'font-size': 10.5, fill: C.sub}, card);
+      fade(card, 1);
+      for (var r = 2; r <= 4; r++) { cursor.setAttribute('y', 58 + r * 28); await sleep(220); }
+    }
+    cursor.setAttribute('y', 58);
+    await sleep(400);
+    if (!alive()) return;
+    fade(ui, 1);
+    vals.forEach(function (v, k) {
+      var x = 650 + k * 55, h = (v[2] - 80) * 12;
+      el('rect', {x: x, y: 230 - h, width: 38, height: h, fill: v[1], 'fill-opacity': 0.8}, ui);
+      txt(v[2].toFixed(1), {x: x + 19, y: 225 - h, 'font-size': 11}, ui);
+      txt(v[0], {x: x + 19, y: 247, 'font-size': 10.5, fill: C.sub}, ui);
+    });
+    txt('Run を並べて比べる（表・グラフ・Compare）', {x: 740, y: 285, fill: C.blue, 'font-size': 12}, svg);
+  });
+
+  // ---------------- 楽観の差：実力が同じ 6 つから一番を選ぶと，測り直したとき下がる
+  setup('w12-opt', async function (svg, alive) {
+    var measured = [88.0, 91.3, 86.7, 93.9, 90.0, 89.3];
+    var again = 90.0, base = 255, sc = 8;
+    function yv(v) { return base - (v - 80) * sc; }
+    el('line', {x1: 60, y1: yv(90), x2: 560, y2: yv(90), stroke: C.gray, 'stroke-dasharray': '5 4'}, svg);
+    txt('本当の実力 90（6 つとも同じ）', {x: 565, y: yv(90) - 6, 'text-anchor': 'start', fill: C.sub, 'font-size': 12}, svg);
+    txt('検証用で測った値（＝実力＋たまたまのぶれ）', {x: 310, y: 30, fill: C.sub, 'font-size': 13}, svg);
+    var bars = [];
+    for (var i = 0; i < measured.length; i++) {
+      if (!alive()) return;
+      var x = 80 + i * 80, v = measured[i];
+      var b = el('rect', {x: x, y: yv(v), width: 50, height: base - yv(v), fill: C.blue, 'fill-opacity': 0.7}, svg);
+      txt(v.toFixed(1), {x: x + 25, y: yv(v) - 6, 'font-size': 12}, svg);
+      txt('設定 ' + (i + 1), {x: x + 25, y: base + 18, fill: C.sub, 'font-size': 11}, svg);
+      bars.push(b);
+      await sleep(300);
+    }
+    await sleep(500);
+    if (!alive()) return;
+    bars[3].setAttribute('fill', C.gold);
+    bars[3].setAttribute('fill-opacity', 1);
+    txt('一番を選ぶ', {x: 345, y: yv(93.9) - 24, fill: C.gold, 'font-size': 13, 'font-weight': 700}, svg);
+    await sleep(900);
+    if (!alive()) return;
+    var g = hidden(el('g', {}, svg));
+    el('rect', {x: 700, y: yv(again), width: 60, height: base - yv(again), fill: C.gold, 'fill-opacity': 0.5}, g);
+    txt(again.toFixed(1), {x: 730, y: yv(again) - 6, 'font-size': 12}, g);
+    txt('新しいシードで', {x: 730, y: base + 18, fill: C.sub, 'font-size': 11}, g);
+    txt('測り直す', {x: 730, y: base + 33, fill: C.sub, 'font-size': 11}, g);
+    el('line', {x1: 640, y1: yv(93.9), x2: 800, y2: yv(93.9), stroke: C.gold, 'stroke-dasharray': '3 3'}, g);
+    el('line', {x1: 790, y1: yv(93.9), x2: 790, y2: yv(again), stroke: C.red, 'stroke-width': 3}, g);
+    txt('楽観の差 3.9', {x: 800, y: (yv(93.9) + yv(again)) / 2 + 4, 'text-anchor': 'start', fill: C.red, 'font-size': 13, 'font-weight': 700}, g);
+    fade(g, 1, 600);
+  });
+
+  // ---------------- 最適化手法メーカー（common/c2tune_opt.py と同じ式．重み 2 つの谷）
+  (function () {
+    var root = document.getElementById('maker');
+    if (!root) return;
+    var PARTS = {'向き': ['勾配', '慣性', '先読み'], '形': ['そのまま', '符号', 'ぶれで割る', '直交化'],
+                 '予定': ['一定', 'だんだん小さく', '温めてから下げる'], '平均': ['なし', '後半の平均']};
+    var KNOWN = {'勾配そのまま': 'SGD', '慣性そのまま': 'Momentum_SGD', '勾配符号': 'signSGD', '慣性符号': 'Signum', '先読み符号': 'Lion',
+                 '勾配ぶれで割る': 'RMSProp', '慣性ぶれで割る': 'Adam', '慣性直交化': 'Muon'};
+    var CURV = [1, 20], START = [-4, 1.2], N = 40;
+    var pick = {'向き': '先読み', '形': '符号', '予定': '一定', '平均': 'なし'}, lr = 0.15, cleared = {};
+
+    function scale(kind, t) {
+      if (kind === '一定') return 1;
+      var warm = kind === '温めてから下げる' ? 4 : 0;
+      if (t <= warm) return t / warm;
+      return 0.5 * (1 + Math.cos(Math.PI * (t - warm - 1) / (N - warm)));
+    }
+    function run(r, rate) {
+      var w = START.slice(), m = [0, 0], v = [0, 0], sum = [0, 0], cnt = 0, path = [w.slice()];
+      for (var t = 1; t <= N; t++) {
+        var g = [w[0] * CURV[0], w[1] * CURV[1]], d = g.slice();
+        if (r['向き'] === '慣性') {
+          m = m.map(function (x, i) { return 0.9 * x + 0.1 * g[i]; });
+          d = m.map(function (x) { return x / (1 - Math.pow(0.9, t)); });
+        } else if (r['向き'] === '先読み') {
+          d = m.map(function (x, i) { return 0.9 * x + 0.1 * g[i]; });
+          m = m.map(function (x, i) { return 0.99 * x + 0.01 * g[i]; });
+        }
+        if (r['形'] === '符号') d = d.map(Math.sign);
+        else if (r['形'] === 'ぶれで割る') {
+          v = v.map(function (x, i) { return 0.999 * x + 0.001 * g[i] * g[i]; });
+          d = d.map(function (x, i) { return x / (Math.sqrt(v[i] / (1 - Math.pow(0.999, t))) + 1e-8); });
+        } else if (r['形'] === '直交化') {
+          var len = Math.hypot(d[0], d[1]) || 1;
+          d = d.map(function (x) { return x / len * Math.SQRT2; });
+        }
+        w = w.map(function (x, i) { return x - rate * scale(r['予定'], t) * d[i]; });
+        path.push(w.slice());
+        if (t > N / 2) { sum = [sum[0] + w[0], sum[1] + w[1]]; cnt++; }
+      }
+      var end = r['平均'] === '後半の平均' ? [sum[0] / cnt, sum[1] / cnt] : w;
+      return {path: path, end: end, loss: 0.5 * (CURV[0] * end[0] * end[0] + CURV[1] * end[1] * end[1])};
+    }
+
+    var ctl = document.createElement('div');
+    ctl.className = 'maker-ctl';
+    Object.keys(PARTS).forEach(function (part) {
+      var row = document.createElement('div');
+      row.innerHTML = '<span class="maker-part">' + part + '</span>';
+      PARTS[part].forEach(function (opt) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = opt;
+        b.dataset.part = part;
+        b.addEventListener('click', function () { pick[part] = opt; draw(); });
+        row.appendChild(b);
+      });
+      ctl.appendChild(row);
+    });
+    var lrRow = document.createElement('div');
+    lrRow.innerHTML = '<label class="maker-part" for="maker-lr">学習率</label><input id="maker-lr" type="range" min="-3" max="0" step="0.02" value="' +
+                      Math.log10(lr).toFixed(2) + '"><span class="maker-lr"></span>';
+    lrRow.querySelector('input').addEventListener('input', function (e) { lr = Math.pow(10, +e.target.value); draw(); });
+    ctl.appendChild(lrRow);
+    root.appendChild(ctl);
+    var svg = el('svg', {viewBox: '0 0 900 330', 'class': 'anim', role: 'img', 'aria-label': '選んだ部品の最適化手法が谷を 40 歩下る道すじ'}, root);
+    var out = document.createElement('p');
+    out.className = 'maker-out';
+    out.setAttribute('aria-live', 'polite');
+    root.appendChild(out);
+
+    function X(x) { return Math.max(-20, Math.min(920, 640 + x * 140)); }
+    function Y(y) { return Math.max(-20, Math.min(350, 165 - y * 100)); }
+    function draw() {
+      ctl.querySelectorAll('button').forEach(function (b) {
+        var on = pick[b.dataset.part] === b.textContent;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on);
+      });
+      ctl.querySelector('.maker-lr').textContent = lr < 0.01 ? lr.toFixed(4) : lr.toFixed(3);
+      svg.innerHTML = '';
+      [0.05, 0.3, 1, 2.5, 5, 9, 15].forEach(function (c) {
+        el('ellipse', {cx: X(0), cy: Y(0), rx: Math.sqrt(2 * c / CURV[0]) * 140, ry: Math.sqrt(2 * c / CURV[1]) * 100, fill: 'none', stroke: '#3a3a3a'}, svg);
+      });
+      var r = run(pick, lr);
+      el('polyline', {points: r.path.map(function (p) { return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }).join(' '), fill: 'none', stroke: C.red, 'stroke-width': 1.8}, svg);
+      r.path.forEach(function (p) { el('circle', {cx: X(p[0]), cy: Y(p[1]), r: 2.8, fill: C.red}, svg); });
+      txt('★', {x: X(0), y: Y(0) + 8, fill: C.gold, 'font-size': 24}, svg);
+      txt('出発', {x: X(START[0]), y: Y(START[1]) - 12, fill: C.sub, 'font-size': 13}, svg);
+      el('circle', {cx: X(r.end[0]), cy: Y(r.end[1]), r: 8, fill: 'none', stroke: C.green, 'stroke-width': 3}, svg);
+      txt('緑の丸 ＝ 40 歩後の答え', {x: 20, y: 316, fill: C.green, 'font-size': 13, 'text-anchor': 'start'}, svg);
+      var name = KNOWN[pick['向き'] + pick['形']] || '名前なし（まだ誰の名前もついていない組み合わせ）';
+      if (pick['予定'] !== '一定') name += '＋' + pick['予定'];
+      if (pick['平均'] !== 'なし') name += '＋' + pick['平均'];
+      var ok = r.loss < 1e-4;
+      if (ok) cleared[Object.keys(PARTS).map(function (k) { return pick[k]; }).join()] = 1;
+      var n = Object.keys(cleared).length;
+      var shown = !isFinite(r.loss) || r.loss > 1e4 ? '飛び出した' : r.loss < 1e-6 ? '0.000001 より小さい' : r.loss < 0.01 ? r.loss.toFixed(6) : r.loss.toFixed(3);
+      out.innerHTML = '<strong>' + name + '</strong>　40 歩後の損失：<strong style="color:' + (ok ? C.green : C.red) + '">' + shown + '</strong>　' +
+                      '挑戦：' + Math.min(n, 3) + ' / 3 レシピ' + (n >= 3 ? ' 達成！' : '');
+    }
+    window.__makerRun = run;
+    draw();
+  })();
+})();
+</script>
+
+</body>
+</html>
